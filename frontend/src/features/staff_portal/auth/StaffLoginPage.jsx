@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { Field, Input } from '../../../components/ui/FormFields'
-import { formatSupabaseError, isSupabaseConfigured, supabase } from '../../../lib/supabaseClient'
+import { formatSupabaseError, getAppUrl, isSupabaseConfigured, supabase } from '../../../lib/supabaseClient'
 import { useAuth } from '../../auth/AuthContext'
 
 export function StaffLoginPage() {
@@ -38,7 +38,7 @@ export function StaffLoginPage() {
         await signIn(email, password)
       } else {
         const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: `${getAppUrl()}/reset-password`,
         })
         if (resetErr) throw resetErr
         setMessage('Password reset instructions sent if this staff email is registered.')

@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Field, Input } from '../../components/ui/FormFields'
 import { useToast } from '../../hooks/useToast'
-import { formatSupabaseError, supabase } from '../../lib/supabaseClient'
+import { formatSupabaseError, getAppUrl, supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 
 export function CustomerAuthPage({ initialMode = 'signin' }) {
@@ -77,7 +77,7 @@ export function CustomerAuthPage({ initialMode = 'signin' }) {
         )
       } else if (mode === 'forgot') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: `${getAppUrl()}/reset-password`,
         })
         if (err) throw err
         setMessage('Password reset instructions have been sent to your email if the account exists.')
@@ -104,7 +104,7 @@ export function CustomerAuthPage({ initialMode = 'signin' }) {
     if (!supabase) return
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}${redirect}` },
+      options: { redirectTo: `${getAppUrl()}${redirect}` },
     })
     if (err) {
       toast.error(formatSupabaseError(err, 'Google login is not enabled yet in Supabase Auth.'))

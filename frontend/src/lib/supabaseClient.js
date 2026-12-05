@@ -24,6 +24,12 @@ export const supabase = isSupabaseConfigured
     })
   : null
 
+export function getAppUrl() {
+  const configured = (import.meta.env.VITE_APP_URL || '').trim()
+  if (configured) return configured.replace(/\/+$/, '')
+  return typeof window !== 'undefined' ? window.location.origin : ''
+}
+
 /**
  * Friendly error extractor for Supabase PostgREST / Auth / Storage errors.
  */
