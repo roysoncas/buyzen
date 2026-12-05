@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Lock, MapPin, ShieldCheck, Tag } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CreditCard, Lock, MapPin, ShieldCheck, Tag } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -8,11 +8,14 @@ import { EmptyState } from '../../components/ui/FeedbackStates'
 import { Checkbox, Field, Input, Textarea } from '../../components/ui/FormFields'
 import { useToast } from '../../hooks/useToast'
 import { formatINR } from '../../lib/formatters'
+import { initiateRazorpayPayment, RAZORPAY_PAYMENT_MODES } from '../../lib/razorpayService'
 import { formatSupabaseError, supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
+import { PaymentModeSelector } from './components/PaymentModeSelector'
 import {
   listCustomerAddresses,
   previewCustomerCheckout,
+  recordCustomerPayment,
   saveCustomerAddress,
   validateIndianAddress,
 } from './services/accountService'
@@ -37,10 +40,12 @@ export function CheckoutPage() {
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState('')
   const [notes, setNotes] = useState('')
+  const [paymentMode, setPaymentMode] = useState('all')
 
   const [preview, setPreview] = useState(null)
   const [loadingPreview, setLoadingPreview] = useState(false)
   const [placing, setPlacing] = useState(false)
+  const [payingOnline, setPayingOnline] = useState(false)
   const [confirmedOrder, setConfirmedOrder] = useState(null)
 
   const applySavedAddress = useCallback((addr) => {
@@ -94,14 +99,87 @@ export function CheckoutPage() {
     void refreshPreview(stateName, appliedCoupon)
   }, [refreshPreview, stateName, appliedCoupon, cartItems])
 
+  const runRazorpayForOrder = useCallback(
+    async (orderObj, modeOverride = paymentMode) => {
+      setPayingOnline(true)
+      try {
+        const result = await initiateRazorpayPayment({
+          order: orderObj,
+          selectedMode: modeOverride === 'cod' ? 'all' : modeOverride,
+          customer: {
+            name: recipientName.trim() || profile?.full_name || '',
+            email: user?.email || profile?.email || '',
+            phone: phone.trim(),
+          },
+        })
+
+        if (result.status === 'paid') {
+          try {
+            const updated = await recordCustomerPayment({
+              orderId: orderObj.id,
+              providerPaymentId: result.providerPaymentId,
+              providerOrderId: result.providerOrderId,
+              signature: result.signature,
+              paymentMethod: result.paymentMethod,
+              paymentStatus: 'paid',
+              safeMetadata: {
+                verified_server_side: result.verifiedServerSide,
+                selected_mode: modeOverride,
+              },
+            })
+            setConfirmedOrder((prev) => ({ ...prev, ...updated }))
+            toast.success(`Payment confirmed (${result.providerPaymentId})!`)
+          } catch (rpcErr) {
+            toast.error(
+              formatSupabaseError(
+                rpcErr,
+                'Payment succeeded in Razorpay, but saving status in database failed. Run phase4_razorpay_migration.sql if not applied yet.',
+              ),
+            )
+          }
+        } else if (result.status === 'failed') {
+          await recordCustomerPayment({
+            orderId: orderObj.id,
+            providerPaymentId: result.providerPaymentId,
+            providerOrderId: result.providerOrderId,
+            paymentMethod: result.paymentMethod,
+            paymentStatus: 'failed',
+            safeMetadata: {
+              error_description: result.errorDescription || '',
+              error_reason: result.errorReason || '',
+            },
+          }).catch(() => {})
+          setConfirmedOrder((prev) => ({ ...prev, payment_status: 'failed' }))
+          toast.error(result.errorDescription || 'Payment failed. You can retry with any Razorpay mode below.')
+        } else {
+          toast.info('Payment window closed. Your order is saved — click Pay Now whenever ready.')
+        }
+      } catch (err) {
+        toast.error(err?.message || 'Could not launch Razorpay Checkout.')
+      } finally {
+        setPayingOnline(false)
+      }
+    },
+    [paymentMode, recipientName, profile, user, phone, toast],
+  )
+
   if (confirmedOrder) {
+    const isPaid = confirmedOrder.payment_status === 'paid'
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
         <Card className="p-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-success-bg)] text-[var(--color-success)]">
+          <div
+            className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ${
+              isPaid
+                ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                : 'bg-[var(--color-brand-soft)] text-[var(--color-brand-primary)]'
+            }`}
+          >
             <CheckCircle2 className="h-8 w-8" />
           </div>
-          <h1 className="text-2xl font-extrabold">Order Placed Successfully!</h1>
+          <h1 className="text-2xl font-extrabold">
+            {isPaid ? 'Order Placed & Paid Successfully!' : 'Order Placed Successfully!'}
+          </h1>
           <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
             Order Number:{' '}
             <strong className="font-mono text-[var(--color-text-primary)]">
@@ -111,14 +189,53 @@ export function CheckoutPage() {
           <p className="tabular-nums mt-1 text-lg font-extrabold text-[var(--color-brand-primary)]">
             Verified Grand Total: {formatINR(confirmedOrder.grand_total)}
           </p>
-          <p className="mt-3 text-xs text-[var(--color-text-muted)]">
-            Inventory has been reserved atomically. Order status is{' '}
-            <strong>{confirmedOrder.order_status}</strong> and payment status is{' '}
-            <strong>{confirmedOrder.payment_status}</strong> (online payment gateway is outside Phase 2 scope).
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+            <Badge tone={confirmedOrder.order_status === 'confirmed' ? 'success' : 'brand'}>
+              Order: {String(confirmedOrder.order_status).replace(/_/g, ' ')}
+            </Badge>
+            <Badge tone={isPaid ? 'success' : confirmedOrder.payment_status === 'failed' ? 'danger' : 'warning'}>
+              Payment: {confirmedOrder.payment_status}
+            </Badge>
+            {confirmedOrder.payment_method && (
+              <Badge tone="neutral">Mode: {String(confirmedOrder.payment_method).toUpperCase()}</Badge>
+            )}
+          </div>
+          {confirmedOrder.provider_payment_id && (
+            <p className="mt-2 font-mono text-xs text-[var(--color-text-muted)]">
+              Razorpay Payment ID: {confirmedOrder.provider_payment_id}
+            </p>
+          )}
+
+          {!isPaid && (
+            <div className="mt-6 space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 p-4 text-left">
+              <p className="text-xs font-bold text-[var(--color-text-primary)]">
+                {confirmedOrder.payment_status === 'failed'
+                  ? 'Retry Payment with Razorpay (All Modes)'
+                  : 'Complete Online Payment Now (Razorpay Test / Live)'}
+              </p>
+              <PaymentModeSelector
+                value={paymentMode === 'cod' ? 'all' : paymentMode}
+                onChange={setPaymentMode}
+                includeCod={false}
+                compact
+              />
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={payingOnline}
+                onClick={() => runRazorpayForOrder(confirmedOrder, paymentMode === 'cod' ? 'all' : paymentMode)}
+                className="w-full"
+              >
+                <CreditCard className="h-4 w-4" />
+                Pay {formatINR(confirmedOrder.grand_total)} Now with Razorpay
+              </Button>
+            </div>
+          )}
+
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link to={`/account/orders/${confirmedOrder.id}`}>
-              <Button variant="primary">View Order &amp; Status Timeline</Button>
+              <Button variant={isPaid ? 'primary' : 'secondary'}>View Order &amp; Status Timeline</Button>
             </Link>
             <Link to="/shop">
               <Button variant="secondary">Continue Shopping</Button>
@@ -204,7 +321,13 @@ export function CheckoutPage() {
 
       setConfirmedOrder(data)
       await refreshCartAndWishlist()
-      toast.success(`Order ${data.order_number} placed!`)
+
+      const selectedModeMeta = RAZORPAY_PAYMENT_MODES.find((m) => m.id === paymentMode)
+      if (selectedModeMeta?.isOnline) {
+        await runRazorpayForOrder(data, paymentMode)
+      } else {
+        toast.success(`Order ${data.order_number} placed (Cash on Delivery)!`)
+      }
     } catch (err) {
       toast.error(formatSupabaseError(err, 'Could not place order.'))
     } finally {
@@ -409,6 +532,17 @@ export function CheckoutPage() {
                 />
               </Field>
             </div>
+
+            <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-bold">
+                  <CreditCard className="h-4 w-4 text-[var(--color-brand-primary)]" />
+                  Payment Method (Razorpay All Modes + COD)
+                </h3>
+                <Badge tone="brand">UPI · Cards · Netbanking · Wallets · EMI</Badge>
+              </div>
+              <PaymentModeSelector value={paymentMode} onChange={setPaymentMode} includeCod />
+            </div>
           </form>
         </Card>
 
@@ -506,8 +640,9 @@ export function CheckoutPage() {
           <div className="flex items-start gap-2 rounded-xl bg-[var(--color-surface-subtle)] p-3 text-xs text-[var(--color-text-secondary)]">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand-primary)]" />
             <span>
-              Placing this order reserves live inventory and creates a verified order with{' '}
-              <Badge tone="neutral">unpaid</Badge> payment status (no online gateway active in Phase 2).
+              {paymentMode === 'cod'
+                ? 'Cash on Delivery reserves stock now and marks payment unpaid until doorstep collection.'
+                : 'Powered by Razorpay Checkout — pay securely via UPI / QR, Credit or Debit Card, Netbanking, Wallets, or EMI / Pay Later.'}
             </span>
           </div>
 
@@ -517,11 +652,13 @@ export function CheckoutPage() {
             variant="primary"
             size="lg"
             disabled={blocked}
-            loading={placing}
+            loading={placing || payingOnline}
             className="w-full"
           >
             <Lock className="h-4 w-4" />
-            Place Verified Order
+            {paymentMode === 'cod'
+              ? `Place COD Order (${formatINR(preview?.grand_total ?? cartSubtotal)})`
+              : `Pay ${formatINR(preview?.grand_total ?? cartSubtotal)} via Razorpay`}
           </Button>
         </Card>
       </div>

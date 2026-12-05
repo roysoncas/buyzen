@@ -103,3 +103,26 @@ export async function previewCustomerCheckout(shippingState = null, couponCode =
   if (error) throw error
   return data
 }
+
+export async function recordCustomerPayment({
+  orderId,
+  providerPaymentId = null,
+  providerOrderId = null,
+  signature = null,
+  paymentMethod = 'razorpay',
+  paymentStatus = 'paid',
+  safeMetadata = {},
+}) {
+  if (!supabase || !orderId) throw new Error('Order ID is required to record payment.')
+  const { data, error } = await supabase.rpc('customer_record_payment', {
+    p_order_id: orderId,
+    p_provider_payment_id: providerPaymentId,
+    p_provider_order_id: providerOrderId,
+    p_payment_signature: signature,
+    p_payment_method: paymentMethod,
+    p_payment_status: paymentStatus,
+    p_safe_metadata: safeMetadata,
+  })
+  if (error) throw error
+  return data
+}

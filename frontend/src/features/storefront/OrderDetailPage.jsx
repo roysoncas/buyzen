@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  CreditCard,
   MapPin,
   Package,
   RotateCcw,
@@ -17,9 +18,11 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/ui/FeedbackSt
 import { Field, Textarea } from '../../components/ui/FormFields'
 import { useToast } from '../../hooks/useToast'
 import { formatDateTime, formatINR } from '../../lib/formatters'
+import { initiateRazorpayPayment } from '../../lib/razorpayService'
 import { formatSupabaseError, supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
-import { fetchCustomerOrderDetail } from './services/accountService'
+import { PaymentModeSelector } from './components/PaymentModeSelector'
+import { fetchCustomerOrderDetail, recordCustomerPayment } from './services/accountService'
 
 const MILESTONES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered']
 
@@ -35,6 +38,9 @@ export function OrderDetailPage() {
   const [showReturnForm, setShowReturnForm] = useState(false)
   const [returnReason, setReturnReason] = useState('')
   const [submittingAction, setSubmittingAction] = useState(false)
+  const [showPayPanel, setShowPayPanel] = useState(false)
+  const [selectedPayMode, setSelectedPayMode] = useState('all')
+  const [payingOnline, setPayingOnline] = useState(false)
 
   const loadOrder = useCallback(async () => {
     if (!user || !id) return
@@ -104,6 +110,56 @@ export function OrderDetailPage() {
     }
   }
 
+  const handlePayNow = async () => {
+    if (!order) return
+    setPayingOnline(true)
+    try {
+      const addr = order.shipping_address_snapshot || {}
+      const result = await initiateRazorpayPayment({
+        order,
+        selectedMode: selectedPayMode,
+        customer: {
+          name: addr.recipient_name || '',
+          email: user?.email || '',
+          phone: addr.phone || '',
+        },
+      })
+
+      if (result.status === 'paid') {
+        await recordCustomerPayment({
+          orderId: order.id,
+          providerPaymentId: result.providerPaymentId,
+          providerOrderId: result.providerOrderId,
+          signature: result.signature,
+          paymentMethod: result.paymentMethod,
+          paymentStatus: 'paid',
+          safeMetadata: {
+            verified_server_side: result.verifiedServerSide,
+            source: 'order_detail_retry',
+          },
+        })
+        toast.success(`Payment verified (${result.providerPaymentId})!`)
+        setShowPayPanel(false)
+        await loadOrder()
+      } else if (result.status === 'failed') {
+        await recordCustomerPayment({
+          orderId: order.id,
+          providerPaymentId: result.providerPaymentId,
+          providerOrderId: result.providerOrderId,
+          paymentMethod: result.paymentMethod,
+          paymentStatus: 'failed',
+          safeMetadata: { error_description: result.errorDescription || '' },
+        }).catch(() => {})
+        toast.error(result.errorDescription || 'Payment failed.')
+        await loadOrder()
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Could not launch Razorpay Checkout.')
+    } finally {
+      setPayingOnline(false)
+    }
+  }
+
   const stepIndex = order ? MILESTONES.indexOf(order.order_status) : -1
   const addr = order?.shipping_address_snapshot || {}
 
@@ -162,6 +218,17 @@ export function OrderDetailPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {['unpaid', 'pending', 'failed'].includes(order.payment_status) &&
+                ['pending', 'confirmed'].includes(order.order_status) && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setShowPayPanel((v) => !v)}
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Pay Now (Razorpay)
+                  </Button>
+                )}
               {['pending', 'confirmed'].includes(order.order_status) && (
                 <Button
                   variant="secondary"
@@ -186,6 +253,30 @@ export function OrderDetailPage() {
               )}
             </div>
           </Card>
+
+          {showPayPanel && ['unpaid', 'pending', 'failed'].includes(order.payment_status) && (
+            <Card className="space-y-3 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold">Pay {formatINR(order.grand_total)} via Razorpay (All Modes)</h2>
+                <Badge tone="brand">UPI · Card · Netbanking · Wallet · EMI</Badge>
+              </div>
+              <PaymentModeSelector
+                value={selectedPayMode}
+                onChange={setSelectedPayMode}
+                includeCod={false}
+                compact
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" size="sm" loading={payingOnline} onClick={handlePayNow}>
+                  <CreditCard className="h-4 w-4" />
+                  Launch Razorpay Checkout
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setShowPayPanel(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </Card>
+          )}
 
           {showReturnForm && (
             <Card className="p-5">
@@ -300,6 +391,17 @@ export function OrderDetailPage() {
                       {formatINR(order.grand_total)}
                     </dd>
                   </div>
+                  {order.latest_payment?.provider_payment_id && (
+                    <div className="mt-3 rounded-xl bg-[var(--color-surface-subtle)] p-3 text-xs">
+                      <p className="font-bold text-[var(--color-text-primary)]">Razorpay Receipt</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-[var(--color-text-secondary)]">
+                        ID: {order.latest_payment.provider_payment_id}
+                      </p>
+                      <p className="text-[11px] text-[var(--color-text-muted)]">
+                        Method: {String(order.latest_payment.payment_method || 'razorpay').toUpperCase()} · Status: {order.latest_payment.status}
+                      </p>
+                    </div>
+                  )}
                 </dl>
               </Card>
 

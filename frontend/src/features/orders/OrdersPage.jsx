@@ -77,6 +77,7 @@ export function OrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState(null)
   const [items, setItems] = useState([])
   const [history, setHistory] = useState([])
+  const [paymentRecords, setPaymentRecords] = useState([])
   const [detailLoading, setDetailLoading] = useState(false)
 
   // Status update form
@@ -154,16 +155,22 @@ export function OrdersPage() {
     setNextStatus(suggested)
 
     try {
-      const [itemsRes, histRes] = await Promise.all([
+      const [itemsRes, histRes, payRes] = await Promise.all([
         supabase.from('order_items').select('*').eq('order_id', order.id).order('created_at'),
         supabase
           .from('order_status_history')
           .select('*')
           .eq('order_id', order.id)
           .order('created_at', { ascending: false }),
+        supabase
+          .from('payment_records')
+          .select('id, provider, provider_payment_id, payment_method, status, amount, created_at')
+          .eq('order_id', order.id)
+          .order('created_at', { ascending: false }),
       ])
       setItems(itemsRes.data || [])
       setHistory(histRes.data || [])
+      setPaymentRecords(payRes.error ? [] : payRes.data || [])
     } catch (err) {
       toast.error(formatSupabaseError(err, 'Failed to load order details.'))
     } finally {
@@ -312,7 +319,7 @@ export function OrdersPage() {
     <div>
       <PageHeader
         title="Orders Management"
-        subtitle="Inspect immutable order/price/address snapshots and record audited manual status updates. Live payment gateway processing is excluded in Phase 1."
+        subtitle="Inspect immutable order/price/address snapshots, Razorpay payment records, and audited order status updates."
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -396,6 +403,19 @@ export function OrdersPage() {
                     <dt>Grand Total</dt>
                     <dd>{formatINR(selectedOrder.grand_total)}</dd>
                   </div>
+                  {paymentRecords[0] && (
+                    <div className="mt-2 rounded-lg bg-[var(--color-surface-subtle)] p-2 text-[11px]">
+                      <p className="font-bold">
+                        {String(paymentRecords[0].provider || 'razorpay').toUpperCase()} ·{' '}
+                        {String(paymentRecords[0].payment_method || 'razorpay').toUpperCase()}
+                      </p>
+                      {paymentRecords[0].provider_payment_id && (
+                        <p className="truncate font-mono text-[10px] text-[var(--color-text-muted)]">
+                          {paymentRecords[0].provider_payment_id}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </dl>
               </Card>
             </div>

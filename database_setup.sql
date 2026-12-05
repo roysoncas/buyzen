@@ -4456,3 +4456,158 @@ SELECT
   (SELECT COUNT(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity = TRUE) AS total_rls_tables,
   (SELECT COUNT(*) FROM public.staff_permissions) AS total_permissions_seeded,
   (SELECT COUNT(*) FROM storage.buckets WHERE id = 'staff-avatars') AS staff_avatar_bucket_ready;
+
+
+
+-- ============================================================================
+-- SECTION 28: RAZORPAY PAYMENTS INTEGRATION (ALL PAYMENT MODES)
+-- ============================================================================
+DROP POLICY IF EXISTS "payment_records_customer_own_read" ON public.payment_records;
+CREATE POLICY "payment_records_customer_own_read" ON public.payment_records
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+        FROM public.orders o
+       WHERE o.id = order_id
+         AND o.customer_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "payment_records_finance_read" ON public.payment_records;
+CREATE POLICY "payment_records_finance_read" ON public.payment_records
+  FOR SELECT TO authenticated
+  USING (
+    public.has_admin_permission('orders.read')
+    OR public.has_admin_permission('reports.read')
+  );
+
+CREATE OR REPLACE FUNCTION public.customer_record_payment(
+  p_order_id UUID,
+  p_provider_payment_id TEXT DEFAULT NULL,
+  p_provider_order_id TEXT DEFAULT NULL,
+  p_payment_signature TEXT DEFAULT NULL,
+  p_payment_method TEXT DEFAULT 'razorpay',
+  p_payment_status public.payment_status_type DEFAULT 'paid',
+  p_safe_metadata JSONB DEFAULT '{}'::jsonb
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_order public.orders;
+  v_prev_order_status public.order_status_type;
+  v_clean_method TEXT := lower(COALESCE(NULLIF(trim(p_payment_method), ''), 'razorpay'));
+  v_clean_payment_id TEXT := NULLIF(trim(COALESCE(p_provider_payment_id, '')), '');
+  v_clean_provider_order TEXT := NULLIF(trim(COALESCE(p_provider_order_id, '')), '');
+  v_idempotency_key TEXT;
+  v_meta JSONB;
+  v_record public.payment_records;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required to record payment.';
+  END IF;
+  IF p_payment_status NOT IN ('paid', 'failed', 'pending') THEN
+    RAISE EXCEPTION 'Invalid customer payment status update.';
+  END IF;
+  IF p_payment_status = 'paid' AND v_clean_payment_id IS NULL THEN
+    RAISE EXCEPTION 'A valid Razorpay payment ID is required to confirm payment.';
+  END IF;
+
+  SELECT * INTO v_order
+  FROM public.orders
+  WHERE id = p_order_id AND customer_id = v_uid
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found for your account.';
+  END IF;
+  IF v_order.order_status IN ('cancelled', 'returned', 'refunded') THEN
+    RAISE EXCEPTION 'Cannot record payment for a cancelled or refunded order.';
+  END IF;
+
+  IF v_order.payment_status = 'paid' THEN
+    SELECT * INTO v_record
+    FROM public.payment_records
+    WHERE order_id = p_order_id
+    ORDER BY created_at DESC
+    LIMIT 1;
+    RETURN jsonb_build_object(
+      'id', v_order.id,
+      'order_number', v_order.order_number,
+      'order_status', v_order.order_status,
+      'payment_status', v_order.payment_status,
+      'payment_method', COALESCE(v_record.payment_method, v_clean_method),
+      'provider_payment_id', COALESCE(v_record.provider_payment_id, v_clean_payment_id)
+    );
+  END IF;
+
+  IF length(v_clean_method) > 40 THEN
+    v_clean_method := substr(v_clean_method, 1, 40);
+  END IF;
+
+  v_meta := COALESCE(p_safe_metadata, '{}'::jsonb) || jsonb_build_object(
+    'has_signature', (p_payment_signature IS NOT NULL AND trim(p_payment_signature) <> ''),
+    'recorded_at', NOW()
+  );
+  v_idempotency_key := CASE
+    WHEN v_clean_payment_id IS NOT NULL THEN 'rzp:' || v_clean_payment_id
+    ELSE 'rzp-attempt:' || v_order.id::text || ':' || extract(epoch FROM clock_timestamp())::text
+  END;
+
+  PERFORM set_config('buyzen.trusted_rpc', 'on', TRUE);
+
+  INSERT INTO public.payment_records (
+    order_id, provider, provider_order_id, provider_payment_id,
+    payment_method, amount, currency_code, status, idempotency_key, safe_metadata
+  )
+  VALUES (
+    v_order.id, 'razorpay', v_clean_provider_order, v_clean_payment_id,
+    v_clean_method, v_order.grand_total, v_order.currency_code, p_payment_status, v_idempotency_key, v_meta
+  )
+  ON CONFLICT (idempotency_key) DO UPDATE
+    SET status = EXCLUDED.status,
+        payment_method = EXCLUDED.payment_method,
+        safe_metadata = EXCLUDED.safe_metadata,
+        updated_at = NOW()
+  RETURNING * INTO v_record;
+
+  IF p_payment_status = 'paid' THEN
+    v_prev_order_status := v_order.order_status;
+    UPDATE public.orders
+       SET payment_status = 'paid',
+           order_status = CASE WHEN order_status = 'pending' THEN 'confirmed'::public.order_status_type ELSE order_status END,
+           updated_at = NOW()
+     WHERE id = v_order.id
+     RETURNING * INTO v_order;
+
+    IF v_prev_order_status = 'pending' AND v_order.order_status = 'confirmed' THEN
+      INSERT INTO public.order_status_history (order_id, from_status, to_status, reason, actor_id)
+      VALUES (v_order.id, 'pending', 'confirmed', 'Razorpay payment captured (' || upper(v_clean_method) || ' · ' || v_clean_payment_id || ')', v_uid);
+    END IF;
+
+    INSERT INTO public.admin_notifications (category, severity, title, message, entity_type, entity_id)
+    VALUES ('order_status', 'info', 'Payment Received: ' || v_order.order_number, 'Razorpay payment ' || v_clean_payment_id || ' (' || upper(v_clean_method) || ') captured for ₹' || v_order.grand_total::text || '.', 'order', v_order.id::text);
+  ELSE
+    UPDATE public.orders SET payment_status = p_payment_status, updated_at = NOW() WHERE id = v_order.id RETURNING * INTO v_order;
+    IF p_payment_status = 'failed' THEN
+      INSERT INTO public.admin_notifications (category, severity, title, message, entity_type, entity_id)
+      VALUES ('order_status', 'warning', 'Payment Failed: ' || v_order.order_number, 'Customer Razorpay payment attempt (' || upper(v_clean_method) || ') failed for ₹' || v_order.grand_total::text || '.', 'order', v_order.id::text);
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'id', v_order.id,
+    'order_number', v_order.order_number,
+    'order_status', v_order.order_status,
+    'payment_status', v_order.payment_status,
+    'payment_method', v_record.payment_method,
+    'provider_payment_id', v_record.provider_payment_id
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.customer_record_payment(UUID, TEXT, TEXT, TEXT, TEXT, public.payment_status_type, JSONB) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.customer_record_payment(UUID, TEXT, TEXT, TEXT, TEXT, public.payment_status_type, JSONB) TO authenticated;

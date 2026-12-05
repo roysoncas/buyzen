@@ -56,6 +56,7 @@ export function StaffOrdersPage() {
   const [selected, setSelected] = useState(null)
   const [items, setItems] = useState([])
   const [history, setHistory] = useState([])
+  const [paymentRecords, setPaymentRecords] = useState([])
   const [nextStatus, setNextStatus] = useState('')
   const [reason, setReason] = useState('')
   const [trackingRef, setTrackingRef] = useState('')
@@ -107,12 +108,18 @@ export function StaffOrdersPage() {
     const allowed = NEXT_TRANSITIONS[order.order_status] || []
     setNextStatus(allowed[0] || '')
 
-    const [itemsRes, histRes] = await Promise.all([
+    const [itemsRes, histRes, payRes] = await Promise.all([
       supabase.from('order_items').select('*').eq('order_id', order.id).order('created_at'),
       supabase.from('order_status_history').select('*').eq('order_id', order.id).order('created_at', { ascending: false }),
+      supabase
+        .from('payment_records')
+        .select('id, provider, provider_payment_id, payment_method, status, created_at')
+        .eq('order_id', order.id)
+        .order('created_at', { ascending: false }),
     ])
     setItems(itemsRes.data || [])
     setHistory(histRes.data || [])
+    setPaymentRecords(payRes.error ? [] : payRes.data || [])
   }
 
   const handleStatusUpdate = async (e) => {
@@ -274,6 +281,13 @@ export function StaffOrdersPage() {
                 <p className="mt-1 font-extrabold text-[var(--color-brand-primary)]">
                   Grand Total: {formatINR(selected.grand_total)}
                 </p>
+                {paymentRecords[0] && (
+                  <p className="mt-1 font-mono text-[11px] text-[var(--color-text-secondary)]">
+                    {String(paymentRecords[0].provider || 'razorpay').toUpperCase()} (
+                    {String(paymentRecords[0].payment_method || 'razorpay').toUpperCase()})
+                    {paymentRecords[0].provider_payment_id ? ` · ${paymentRecords[0].provider_payment_id}` : ''}
+                  </p>
+                )}
               </Card>
             </div>
 
