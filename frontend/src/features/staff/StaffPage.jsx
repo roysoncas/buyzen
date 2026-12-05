@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DataTable } from '../../components/ui/DataTable'
 import { PageHeader } from '../../components/ui/FeedbackStates'
-import { Checkbox, Field, Input, Select, Textarea } from '../../components/ui/FormFields'
+import { Checkbox, Field, Input, Select, Textarea, ToggleSwitch } from '../../components/ui/FormFields'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../hooks/useToast'
 import { formatDate, formatDateTime, logAdminActivity } from '../../lib/formatters'
@@ -272,6 +272,26 @@ export function StaffPage() {
   const assignableUsers = profiles.filter((p) => !existingStaffIds.has(p.id))
   const profileById = new Map(profiles.map((p) => [p.id, p]))
 
+  const handleQuickToggleStaff = async (member, nextActive) => {
+    if (member.user_id === user?.id && !nextActive) {
+      toast.error('You cannot deactivate your own Super Admin account.')
+      return
+    }
+    try {
+      const { error: err } = await supabase
+        .from('staff_members')
+        .update({ is_active: nextActive, assigned_by: user?.id || null })
+        .eq('user_id', member.user_id)
+      if (err) throw err
+      await supabase.from('user_profiles').update({ is_customer: !nextActive }).eq('id', member.user_id)
+      await logAdminActivity('staff.updated', 'staff_member', member.user_id, { is_active: member.is_active }, { is_active: nextActive })
+      toast.success(`${member.user_profiles?.full_name || 'Staff member'} ${nextActive ? 'activated' : 'deactivated'}.`)
+      await loadData()
+    } catch (err) {
+      toast.error(formatSupabaseError(err, 'Could not toggle staff status.'))
+    }
+  }
+
   const columns = [
     {
       key: 'user',
@@ -306,8 +326,20 @@ export function StaffPage() {
     { key: 'department', label: 'Department', render: (r) => r.department || '—' },
     {
       key: 'is_active',
-      label: 'Status',
-      render: (r) => <Badge tone={r.is_active ? 'success' : 'danger'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+      label: 'Status Toggle',
+      render: (r) => (
+        <div className="flex items-center gap-2">
+          {isSuperAdmin && (
+            <ToggleSwitch
+              checked={Boolean(r.is_active)}
+              disabled={r.user_id === user?.id}
+              ariaLabel={`Toggle active status for ${r.user_profiles?.full_name || r.user_id}`}
+              onChange={(next) => handleQuickToggleStaff(r, next)}
+            />
+          )}
+          <Badge tone={r.is_active ? 'success' : 'danger'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>
+        </div>
+      ),
     },
     {
       key: 'actions',

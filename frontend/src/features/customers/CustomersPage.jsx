@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DataTable } from '../../components/ui/DataTable'
 import { PageHeader } from '../../components/ui/FeedbackStates'
-import { Field, SearchInput, Select, Textarea } from '../../components/ui/FormFields'
+import { Field, Input, SearchInput, Select, Textarea, ToggleSwitch } from '../../components/ui/FormFields'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../hooks/useToast'
 import { formatDate, formatDateTime, formatINR, logAdminActivity } from '../../lib/formatters'
@@ -15,15 +15,19 @@ import { useAuth } from '../auth/AuthContext'
 
 export function CustomersPage() {
   const navigate = useNavigate()
-  const { hasPermission } = useAuth()
+  const { user, hasPermission } = useAuth()
   const toast = useToast()
   const canUpdate = hasPermission('customers.update')
   const canManageStaff = hasPermission('staff.manage')
 
   const [rows, setRows] = useState([])
+  const [staffMap, setStaffMap] = useState({})
+  const [roles, setRoles] = useState([])
+  const [accountFilter, setAccountFilter] = useState('customers') // 'customers' | 'all' | 'staff'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
+  const [togglingId, setTogglingId] = useState('')
 
   const [selected, setSelected] = useState(null)
   const [custOrders, setCustOrders] = useState([])
@@ -32,24 +36,40 @@ export function CustomersPage() {
   const [notesInput, setNotesInput] = useState('')
   const [saving, setSaving] = useState(false)
 
+  // Quick Role Assign Modal
+  const [roleTarget, setRoleTarget] = useState(null)
+  const [roleCode, setRoleCode] = useState('order_manager')
+  const [roleDept, setRoleDept] = useState('')
+  const [roleActive, setRoleActive] = useState(true)
+  const [savingRole, setSavingRole] = useState(false)
+
   const loadCustomers = useCallback(async () => {
     if (!supabase) return
     setLoading(true)
     setError(null)
     try {
-      const { data, error: err } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('is_customer', true)
-        .order('created_at', { ascending: false })
-      if (err) throw err
-      setRows(data || [])
+      const profQuery = supabase.from('user_profiles').select('*').order('created_at', { ascending: false })
+      const [profRes, staffRes, roleRes] = await Promise.all([
+        canManageStaff ? profQuery : profQuery.eq('is_customer', true),
+        canManageStaff
+          ? supabase.from('staff_members').select('*, staff_roles(display_name)')
+          : Promise.resolve({ data: [] }),
+        canManageStaff ? supabase.from('staff_roles').select('*').order('code') : Promise.resolve({ data: [] }),
+      ])
+      if (profRes.error) throw profRes.error
+      const nextMap = {}
+      for (const sm of staffRes.data || []) {
+        nextMap[sm.user_id] = sm
+      }
+      setStaffMap(nextMap)
+      setRoles(roleRes.data || [])
+      setRows(profRes.data || [])
     } catch (err) {
       setError(formatSupabaseError(err, 'Failed to load customers.'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [canManageStaff])
 
   useEffect(() => {
     void loadCustomers()
@@ -102,7 +122,112 @@ export function CustomersPage() {
     }
   }
 
+  const openRoleModal = (account) => {
+    const existing = staffMap[account.id]
+    setRoleTarget(account)
+    setRoleCode(existing?.role_code || 'order_manager')
+    setRoleDept(existing?.department || '')
+    setRoleActive(existing ? Boolean(existing.is_active) : true)
+  }
+
+  const handleToggleRoleAccess = async (account, nextActive) => {
+    if (account.id === user?.id) {
+      toast.error('You cannot disable your own Super Admin access.')
+      return
+    }
+    const existing = staffMap[account.id]
+    if (!existing) {
+      openRoleModal(account)
+      return
+    }
+    setTogglingId(account.id)
+    try {
+      const { error: stfErr } = await supabase
+        .from('staff_members')
+        .update({ is_active: nextActive, assigned_by: user?.id || null })
+        .eq('user_id', account.id)
+      if (stfErr) throw stfErr
+
+      await supabase
+        .from('user_profiles')
+        .update({ is_customer: !nextActive })
+        .eq('id', account.id)
+
+      await logAdminActivity(
+        'staff.role_toggled',
+        'staff_member',
+        account.id,
+        { is_active: existing.is_active },
+        { is_active: nextActive, role_code: existing.role_code },
+      )
+      toast.success(
+        nextActive
+          ? `${account.full_name || account.email} enabled as ${existing.staff_roles?.display_name || existing.role_code}.`
+          : `${account.full_name || account.email} switched back to Customer only.`,
+      )
+      await loadCustomers()
+    } catch (err) {
+      toast.error(formatSupabaseError(err, 'Could not toggle staff role.'))
+    } finally {
+      setTogglingId('')
+    }
+  }
+
+  const handleSaveRoleModal = async (e) => {
+    e.preventDefault()
+    if (!roleTarget) return
+    if (roleTarget.id === user?.id && (!roleActive || roleCode !== 'super_admin')) {
+      toast.error('You cannot deactivate or demote your own Super Admin account.')
+      return
+    }
+    setSavingRole(true)
+    try {
+      const existing = staffMap[roleTarget.id]
+      const payload = {
+        user_id: roleTarget.id,
+        role_code: roleCode,
+        is_active: Boolean(roleActive),
+        department: roleDept.trim() || null,
+        assigned_by: user?.id || null,
+      }
+      if (existing) {
+        const { error: err } = await supabase
+          .from('staff_members')
+          .update(payload)
+          .eq('user_id', roleTarget.id)
+        if (err) throw err
+        await logAdminActivity('staff.updated', 'staff_member', roleTarget.id, existing, payload)
+      } else {
+        const { error: err } = await supabase.from('staff_members').insert(payload)
+        if (err) throw err
+        await logAdminActivity('staff.assigned', 'staff_member', roleTarget.id, null, payload)
+      }
+
+      await supabase
+        .from('user_profiles')
+        .update({ is_customer: !roleActive })
+        .eq('id', roleTarget.id)
+
+      toast.success(
+        roleActive
+          ? `Assigned "${roleCode}" to ${roleTarget.full_name || roleTarget.email}.`
+          : `Saved role (inactive) — account remains Customer.`,
+      )
+      setRoleTarget(null)
+      await loadCustomers()
+    } catch (err) {
+      toast.error(formatSupabaseError(err, 'Could not save role assignment.'))
+    } finally {
+      setSavingRole(false)
+    }
+  }
+
   const filtered = rows.filter((c) => {
+    const staffRec = staffMap[c.id]
+    if (canManageStaff) {
+      if (accountFilter === 'customers' && !c.is_customer) return false
+      if (accountFilter === 'staff' && !staffRec) return false
+    }
     const q = search.trim().toLowerCase()
     if (!q) return true
     return (
@@ -146,6 +271,44 @@ export function CustomersPage() {
       label: 'Joined',
       render: (r) => <span className="text-xs text-[var(--color-text-muted)]">{formatDate(r.created_at)}</span>,
     },
+    ...(canManageStaff
+      ? [
+          {
+            key: 'role_toggle',
+            label: 'Role Assign',
+            render: (r) => {
+              const sm = staffMap[r.id]
+              const isStaffOn = Boolean(sm?.is_active)
+              const busy = togglingId === r.id
+              return (
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToggleSwitch
+                    checked={isStaffOn}
+                    disabled={busy || r.id === user?.id}
+                    ariaLabel={`Toggle staff role for ${r.full_name || r.email}`}
+                    onChange={(next) => handleToggleRoleAccess(r, next)}
+                  />
+                  {sm ? (
+                    <button
+                      type="button"
+                      onClick={() => openRoleModal(r)}
+                      className="cursor-pointer"
+                      title="Change staff role"
+                    >
+                      <Badge tone={isStaffOn ? 'brand' : 'neutral'}>
+                        {sm.staff_roles?.display_name || sm.role_code}
+                        {!isStaffOn ? ' (Off)' : ''}
+                      </Badge>
+                    </button>
+                  ) : (
+                    <span className="text-xs text-[var(--color-text-muted)]">Customer</span>
+                  )}
+                </div>
+              )
+            },
+          },
+        ]
+      : []),
     {
       key: 'actions',
       label: 'Actions',
@@ -156,10 +319,10 @@ export function CustomersPage() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate(`/admin/staff?assign=${r.id}`)}
+              onClick={() => openRoleModal(r)}
             >
               <UserCog className="h-3.5 w-3.5" aria-hidden="true" />
-              Assign Role
+              {staffMap[r.id] ? 'Role' : 'Assign Role'}
             </Button>
           )}
           <Button variant="secondary" size="sm" onClick={() => openDetail(r)}>
@@ -178,9 +341,33 @@ export function CustomersPage() {
         subtitle="Search customer profiles linked to Supabase Auth, inspect order history, and manage account status."
       />
 
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SearchInput value={search} onChange={setSearch} placeholder="Search name, email, or phone…" />
-        <p className="text-xs text-[var(--color-text-muted)]">{filtered.length} customers</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {canManageStaff && (
+            <div className="inline-flex rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-1">
+              {[
+                { id: 'customers', label: 'Customers' },
+                { id: 'all', label: 'All Accounts' },
+                { id: 'staff', label: 'Staff Assigned' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAccountFilter(opt.id)}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                    accountFilter === opt.id
+                      ? 'bg-[var(--color-surface-solid)] text-[var(--color-brand-primary)] shadow-xs'
+                      : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-[var(--color-text-muted)]">{filtered.length} shown</p>
+        </div>
       </div>
 
       <DataTable
@@ -281,6 +468,79 @@ export function CustomersPage() {
               )}
             </Card>
           </div>
+        )}
+      </Modal>
+
+      {/* Quick Role Assign Modal */}
+      <Modal
+        open={Boolean(roleTarget)}
+        onClose={() => setRoleTarget(null)}
+        title={roleTarget ? `Role Assignment: ${roleTarget.full_name || roleTarget.email}` : ''}
+        subtitle={roleTarget?.email}
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRoleTarget(null)}>
+              Cancel
+            </Button>
+            {staffMap[roleTarget?.id] && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  const id = roleTarget.id
+                  setRoleTarget(null)
+                  navigate(`/admin/staff?assign=${id}`)
+                }}
+              >
+                Advanced Permissions →
+              </Button>
+            )}
+            <Button variant="primary" type="submit" form="cust-role-form" loading={savingRole}>
+              Save Role
+            </Button>
+          </>
+        }
+      >
+        {roleTarget && (
+          <form id="cust-role-form" onSubmit={handleSaveRoleModal} className="space-y-4">
+            <div className="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5">
+              <div>
+                <p className="text-xs font-bold text-[var(--color-text-primary)]">Staff Panel Access</p>
+                <p className="text-[11px] text-[var(--color-text-muted)]">
+                  Turn ON to promote this user to staff; turn OFF to keep them as Customer only.
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={roleActive}
+                onChange={setRoleActive}
+                disabled={roleTarget.id === user?.id}
+                label={roleActive ? 'ON' : 'OFF'}
+              />
+            </div>
+
+            <Field label="Staff Role" htmlFor="cust-role-code" required>
+              <Select
+                id="cust-role-code"
+                value={roleCode}
+                onChange={(e) => setRoleCode(e.target.value)}
+              >
+                {roles.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.display_name} ({r.code})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="Department (Optional)" htmlFor="cust-role-dept">
+              <Input
+                id="cust-role-dept"
+                value={roleDept}
+                onChange={(e) => setRoleDept(e.target.value)}
+                placeholder="e.g. Fulfillment, Inventory, Support"
+              />
+            </Field>
+          </form>
         )}
       </Modal>
     </div>

@@ -61,6 +61,39 @@ export function Checkbox({ id, label, checked, onChange, disabled = false }) {
   )
 }
 
+export function ToggleSwitch({
+  checked,
+  onChange,
+  disabled = false,
+  label,
+  ariaLabel,
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={Boolean(checked)}
+      aria-label={ariaLabel || label || 'Toggle'}
+      disabled={disabled}
+      onClick={() => !disabled && onChange(!checked)}
+      className="inline-flex cursor-pointer items-center gap-2 select-none disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
+          checked ? 'bg-[var(--color-brand-primary)]' : 'bg-[var(--color-border-strong)]'
+        }`}
+      >
+        <span
+          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+            checked ? 'translate-x-4.5' : 'translate-x-0.5'
+          }`}
+        />
+      </span>
+      {label && <span className="text-xs font-semibold text-[var(--color-text-secondary)]">{label}</span>}
+    </button>
+  )
+}
+
 export function SearchInput({ value, onChange, placeholder = 'Search…', ariaLabel = 'Search' }) {
   return (
     <div className="relative w-full sm:max-w-xs">
