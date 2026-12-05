@@ -1,0 +1,382 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-primary);
+    overflow-x: hidden;
+    transition:
+      background-color var(--duration-normal) var(--ease-standard),
+      color var(--duration-normal) var(--ease-standard);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   1. AMBIENT AURORA MESH & DOT GRID CANVAS
+   ============================================================================ */
+.buyzen-aurora-shell {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-surface-subtle);
+}
+
+.buyzen-aurora-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(100, 116, 139, 0.14) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+}
+
+[data-theme='dark'] .buyzen-aurora-shell::before {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+}
+
+.buyzen-aurora-orb {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(78px);
+  opacity: 0.48;
+  will-change: transform;
+}
+
+.buyzen-aurora-orb-1 {
+  top: -120px;
+  left: -80px;
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.1) 60%, transparent 75%);
+  animation: buyzenOrbFloat1 18s ease-in-out infinite alternate;
+}
+
+.buyzen-aurora-orb-2 {
+  right: -120px;
+  bottom: -140px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.22), rgba(56, 189, 248, 0.12) 55%, transparent 75%);
+  animation: buyzenOrbFloat2 22s ease-in-out infinite alternate;
+}
+
+[data-theme='dark'] .buyzen-aurora-orb {
+  opacity: 0.58;
+}
+
+@keyframes buyzenOrbFloat1 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(55px, 35px, 0) scale(1.08); }
+  100% { transform: translate3d(18px, 75px, 0) scale(0.96); }
+}
+
+@keyframes buyzenOrbFloat2 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(-60px, -40px, 0) scale(1.1); }
+  100% { transform: translate3d(-25px, -80px, 0) scale(0.94); }
+}
+
+/* ============================================================================
+   2. ANIMATED CONIC BORDER BEAM (@property --beam-angle)
+   ============================================================================ */
+@keyframes buyzenBeamSpin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+.buyzen-border-beam {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    rgba(37, 99, 235, 0.15) 0deg,
+    rgba(37, 99, 235, 0.15) 230deg,
+    #38bdf8 290deg,
+    #2563eb 325deg,
+    #818cf8 350deg,
+    rgba(37, 99, 235, 0.15) 360deg
+  );
+  animation: buyzenBeamSpin 7s linear infinite;
+}
+
+/* ============================================================================
+   3. KINETIC BENTO HERO GRADIENT & ANIMATED TEXT SHIMMER
+   ============================================================================ */
+.buyzen-bento-hero {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.34), transparent 46%),
+    radial-gradient(circle at 14% 92%, rgba(99, 102, 241, 0.28), transparent 52%),
+    linear-gradient(130deg, #071326 0%, #0d254c 52%, #133b7c 100%);
+  background-size: 160% 160%;
+  animation: buyzenHeroShift 14s ease-in-out infinite alternate;
+}
+
+@keyframes buyzenHeroShift {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+.buyzen-gradient-text {
+  background: linear-gradient(110deg, #ffffff 15%, #bae6fd 48%, #93c5fd 78%, #ffffff 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: buyzenTextShimmer 6s linear infinite;
+}
+
+@keyframes buyzenTextShimmer {
+  to {
+    background-position: 220% center;
+  }
+}
+
+/* ============================================================================
+   4. CURSOR-REACTIVE SPOTLIGHT CARDS
+   ============================================================================ */
+.buyzen-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.buyzen-spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms var(--ease-standard);
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    var(--color-spotlight),
+    transparent 65%
+  );
+}
+
+.buyzen-spotlight-card:hover::after {
+  opacity: 1;
+}
+
+/* ============================================================================
+   5. MAGNETIC BUTTON SHEEN SWEEP
+   ============================================================================ */
+.buyzen-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.buyzen-btn-sheen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 520ms var(--ease-standard);
+  pointer-events: none;
+}
+
+.buyzen-btn-sheen:hover::before {
+  left: 135%;
+}
+
+/* ============================================================================
+   6. LIQUID SHIMMER SKELETON & PROGRESS BAR DRAIN
+   ============================================================================ */
+.buyzen-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface-subtle);
+}
+
+.buyzen-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  animation: buyzenShimmerSweep 1.5s infinite;
+}
+
+[data-theme='dark'] .buyzen-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(148, 163, 184, 0.16),
+    transparent
+  );
+}
+
+@keyframes buyzenShimmerSweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes buyzenToastProgress {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.buyzen-toast-bar {
+  transform-origin: left center;
+  animation: buyzenToastProgress 4.2s linear forwards;
+}
+
+/* ============================================================================
+   7. STAGGERED CASCADE, SPRING MODAL, DRAWER & PULSE DOT
+   ============================================================================ */
+@keyframes buyzenPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes buyzenStaggerItem {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes buyzenModalSpring {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes buyzenFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes buyzenDrawerSlide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes buyzenPulseRing {
+  0%   { transform: scale(0.95); opacity: 0.75; }
+  70%  { transform: scale(2.1);  opacity: 0; }
+  100% { transform: scale(2.1);  opacity: 0; }
+}
+
+.buyzen-page-enter {
+  animation: buyzenPageIn var(--duration-normal) var(--ease-standard) both;
+}
+
+.buyzen-stagger > * {
+  animation: buyzenStaggerItem 380ms var(--ease-standard) both;
+}
+.buyzen-stagger > *:nth-child(1) { animation-delay: 20ms; }
+.buyzen-stagger > *:nth-child(2) { animation-delay: 65ms; }
+.buyzen-stagger > *:nth-child(3) { animation-delay: 110ms; }
+.buyzen-stagger > *:nth-child(4) { animation-delay: 155ms; }
+.buyzen-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.buyzen-stagger > *:nth-child(6) { animation-delay: 245ms; }
+.buyzen-stagger > *:nth-child(7) { animation-delay: 290ms; }
+.buyzen-stagger > *:nth-child(8) { animation-delay: 335ms; }
+
+.buyzen-backdrop-enter {
+  animation: buyzenFadeIn var(--duration-fast) var(--ease-standard) both;
+}
+
+.buyzen-modal-enter {
+  animation: buyzenModalSpring 320ms var(--ease-spring) both;
+}
+
+.buyzen-drawer-enter {
+  animation: buyzenDrawerSlide var(--duration-normal) var(--ease-standard) both;
+}
+
+.buyzen-live-dot {
+  position: relative;
+  display: inline-flex;
+  height: 8px;
+  width: 8px;
+}
+
+.buyzen-live-dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--color-success);
+  animation: buyzenPulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+.buyzen-live-dot::after {
+  content: '';
+  position: relative;
+  height: 8px;
+  width: 8px;
+  border-radius: 9999px;
+  background-color: var(--color-success);
+}
