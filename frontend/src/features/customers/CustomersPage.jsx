@@ -173,6 +173,55 @@ export function CustomersPage() {
     }
   }
 
+  const handleRoleDropdownChange = async (account, nextRoleCode) => {
+    if (account.id === user?.id) {
+      toast.error('You cannot change your own Super Admin role.')
+      return
+    }
+    const existing = staffMap[account.id]
+    setTogglingId(account.id)
+    try {
+      if (!nextRoleCode) {
+        if (existing) {
+          const { error: err } = await supabase
+            .from('staff_members')
+            .update({ is_active: false, assigned_by: user?.id || null })
+            .eq('user_id', account.id)
+          if (err) throw err
+        }
+        await supabase.from('user_profiles').update({ is_customer: true }).eq('id', account.id)
+        await logAdminActivity('staff.role_removed', 'staff_member', account.id, existing || null, { is_active: false })
+        toast.success(`${account.full_name || account.email} is now a Customer only.`)
+      } else {
+        const payload = {
+          user_id: account.id,
+          role_code: nextRoleCode,
+          is_active: true,
+          assigned_by: user?.id || null,
+        }
+        if (existing) {
+          const { error: err } = await supabase
+            .from('staff_members')
+            .update(payload)
+            .eq('user_id', account.id)
+          if (err) throw err
+        } else {
+          const { error: err } = await supabase.from('staff_members').insert(payload)
+          if (err) throw err
+        }
+        await supabase.from('user_profiles').update({ is_customer: false }).eq('id', account.id)
+        await logAdminActivity(existing ? 'staff.updated' : 'staff.assigned', 'staff_member', account.id, existing || null, payload)
+        const label = roles.find((x) => x.code === nextRoleCode)?.display_name || nextRoleCode
+        toast.success(`${account.full_name || account.email} assigned as ${label}.`)
+      }
+      await loadCustomers()
+    } catch (err) {
+      toast.error(formatSupabaseError(err, 'Could not update role.'))
+    } finally {
+      setTogglingId('')
+    }
+  }
+
   const handleSaveRoleModal = async (e) => {
     e.preventDefault()
     if (!roleTarget) return
@@ -278,32 +327,23 @@ export function CustomersPage() {
             label: 'Role Assign',
             render: (r) => {
               const sm = staffMap[r.id]
-              const isStaffOn = Boolean(sm?.is_active)
+              const currentValue = sm?.is_active ? sm.role_code : ''
               const busy = togglingId === r.id
               return (
-                <div className="flex flex-wrap items-center gap-2">
-                  <ToggleSwitch
-                    checked={isStaffOn}
-                    disabled={busy || r.id === user?.id}
-                    ariaLabel={`Toggle staff role for ${r.full_name || r.email}`}
-                    onChange={(next) => handleToggleRoleAccess(r, next)}
-                  />
-                  {sm ? (
-                    <button
-                      type="button"
-                      onClick={() => openRoleModal(r)}
-                      className="cursor-pointer"
-                      title="Change staff role"
-                    >
-                      <Badge tone={isStaffOn ? 'brand' : 'neutral'}>
-                        {sm.staff_roles?.display_name || sm.role_code}
-                        {!isStaffOn ? ' (Off)' : ''}
-                      </Badge>
-                    </button>
-                  ) : (
-                    <span className="text-xs text-[var(--color-text-muted)]">Customer</span>
-                  )}
-                </div>
+                <Select
+                  aria-label={`Assign role for ${r.full_name || r.email}`}
+                  value={currentValue}
+                  disabled={busy || r.id === user?.id}
+                  onChange={(e) => handleRoleDropdownChange(r, e.target.value)}
+                  className="min-w-44 py-1 text-xs"
+                >
+                  <option value="">Customer (no staff role)</option>
+                  {roles.map((role) => (
+                    <option key={role.code} value={role.code}>
+                      {role.display_name}
+                    </option>
+                  ))}
+                </Select>
               )
             },
           },
