@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import nodemailer from 'nodemailer'
 
 export function getCanonicalAppUrl() {
   const raw = (process.env.VITE_APP_URL || process.env.APP_URL || '').trim().replace(/\/+$/, '')
@@ -193,9 +194,30 @@ export async function razorpayRequest(path, { method = 'GET', body = null, keyId
   return data
 }
 
+export function getSmtpConfig() {
+  const user = (process.env.SMTP_USER || '').trim()
+  // Strip spaces in case Google 16-char App Password was pasted with spaces ("abcd efgh ijkl mnop")
+  const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '').trim()
+  const host = (process.env.SMTP_HOST || (user ? 'smtp.gmail.com' : '')).trim()
+  const port = Number(process.env.SMTP_PORT || 465) || 465
+  const secure = process.env.SMTP_SECURE
+    ? String(process.env.SMTP_SECURE).toLowerCase() === 'true'
+    : port === 465
+  const fromEmail = (process.env.SMTP_FROM_EMAIL || process.env.EMAIL_FROM_ADDRESS || user).trim()
+  return {
+    configured: Boolean(host && user && pass),
+    host,
+    port,
+    secure,
+    user,
+    pass,
+    fromEmail,
+  }
+}
+
 export async function dispatchTransactionalEmail(
   supabaseAdmin,
-  { recipientEmail, eventType, orderId = null, invoiceId = null, subject, html },
+  { recipientEmail, eventType, orderId = null, invoiceId = null, subject, html, forceSend = false },
 ) {
   if (!recipientEmail) return { status: 'skipped_unconfigured' }
 
@@ -206,15 +228,30 @@ export async function dispatchTransactionalEmail(
     .maybeSingle()
 
   const cfg = biz?.email_notifications_config || {}
-  if (cfg[eventType] === false) {
+  if (!forceSend && cfg[eventType] === false) {
     return { status: 'disabled_by_setting' }
   }
 
+  const smtp = getSmtpConfig()
   const resendKey = (process.env.RESEND_API_KEY || '').trim()
-  const fromName = biz?.email_sender_name || 'BUYZEN Store'
-  const fromAddr = biz?.email_sender_address || process.env.EMAIL_FROM_ADDRESS || 'onboarding@resend.dev'
+  const fromName = (biz?.email_sender_name || 'BUYZEN Store').trim()
+  const preferredProvider = biz?.email_provider || 'unconfigured'
 
-  if (!resendKey) {
+  // Choose active backend transport:
+  // 1) Explicit preference in Admin settings ('smtp' or 'resend') if credentials exist
+  // 2) Automatic fallback to whichever server credential is configured (SMTP first, then Resend)
+  let transport = null
+  if (preferredProvider === 'smtp' && smtp.configured) {
+    transport = 'smtp'
+  } else if (preferredProvider === 'resend' && resendKey) {
+    transport = 'resend'
+  } else if (smtp.configured) {
+    transport = 'smtp'
+  } else if (resendKey) {
+    transport = 'resend'
+  }
+
+  if (!transport) {
     await supabaseAdmin.from('email_notification_logs').insert({
       recipient_email: recipientEmail,
       event_type: eventType,
@@ -222,11 +259,57 @@ export async function dispatchTransactionalEmail(
       invoice_id: invoiceId,
       provider: 'log_only',
       status: 'skipped_unconfigured',
-      error_message: 'RESEND_API_KEY not configured on backend.',
+      error_message: 'Neither Google/Custom SMTP (SMTP_USER + SMTP_PASS) nor RESEND_API_KEY is configured on backend.',
     })
-    return { status: 'skipped_unconfigured' }
+    return { status: 'skipped_unconfigured', error: 'No backend email credentials configured.' }
   }
 
+  if (transport === 'smtp') {
+    // Gmail requires the authenticated account (or verified Send-As alias) as the envelope sender
+    const fromAddr = (biz?.email_sender_address || smtp.fromEmail || smtp.user).trim()
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtp.host,
+        port: smtp.port,
+        secure: smtp.secure,
+        auth: {
+          user: smtp.user,
+          pass: smtp.pass,
+        },
+      })
+      const info = await transporter.sendMail({
+        from: `"${fromName.replace(/"/g, '')}" <${fromAddr}>`,
+        to: recipientEmail,
+        subject,
+        html,
+      })
+      await supabaseAdmin.from('email_notification_logs').insert({
+        recipient_email: recipientEmail,
+        event_type: eventType,
+        order_id: orderId,
+        invoice_id: invoiceId,
+        provider: 'smtp',
+        status: 'sent',
+        provider_message_id: info?.messageId || null,
+        error_message: null,
+      })
+      return { status: 'sent', provider: 'smtp', id: info?.messageId || null }
+    } catch (err) {
+      const msg = err?.message || 'SMTP email dispatch failed'
+      await supabaseAdmin.from('email_notification_logs').insert({
+        recipient_email: recipientEmail,
+        event_type: eventType,
+        order_id: orderId,
+        invoice_id: invoiceId,
+        provider: 'smtp',
+        status: 'failed',
+        error_message: msg,
+      })
+      return { status: 'failed', provider: 'smtp', error: msg }
+    }
+  }
+
+  const fromAddr = biz?.email_sender_address || process.env.EMAIL_FROM_ADDRESS || 'onboarding@resend.dev'
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -253,8 +336,9 @@ export async function dispatchTransactionalEmail(
       provider_message_id: payload?.id || null,
       error_message: sent ? null : payload?.message || `HTTP ${r.status}`,
     })
-    return { status: sent ? 'sent' : 'failed', id: payload?.id || null }
+    return { status: sent ? 'sent' : 'failed', provider: 'resend', id: payload?.id || null, error: sent ? null : payload?.message || `HTTP ${r.status}` }
   } catch (err) {
+    const msg = err?.message || 'Email dispatch failed'
     await supabaseAdmin.from('email_notification_logs').insert({
       recipient_email: recipientEmail,
       event_type: eventType,
@@ -262,8 +346,8 @@ export async function dispatchTransactionalEmail(
       invoice_id: invoiceId,
       provider: 'resend',
       status: 'failed',
-      error_message: err?.message || 'Email dispatch failed',
+      error_message: msg,
     })
-    return { status: 'failed' }
+    return { status: 'failed', provider: 'resend', error: msg }
   }
 }

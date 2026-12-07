@@ -7,6 +7,7 @@ import {
   Mail,
   ReceiptIndianRupee,
   Save,
+  Send,
   ShieldCheck,
   Truck,
 } from 'lucide-react'
@@ -44,6 +45,8 @@ export function SettingsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [testEmailTo, setTestEmailTo] = useState('')
+  const [sendingTestEmail, setSendingTestEmail] = useState(false)
 
   const loadSettings = useCallback(async () => {
     if (!supabase) return
@@ -207,6 +210,35 @@ export function SettingsPage() {
       toast.error(formatSupabaseError(err, 'Could not save business settings. Ensure Phase 4 SQL migration has been run.'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleSendTestEmail = async () => {
+    const recipient = (testEmailTo || user?.email || form?.support_email || '').trim()
+    if (!recipient || !recipient.includes('@')) {
+      toast.error('Enter a valid recipient email address for the test email.')
+      return
+    }
+    setSendingTestEmail(true)
+    try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const token = sessionData?.session?.access_token
+      if (!token) throw new Error('Session expired. Please sign in again.')
+      const res = await fetch('/api/test-email', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ recipientEmail: recipient }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || 'Test email failed.')
+      toast.success(`Test email sent via ${String(data.provider || 'smtp').toUpperCase()} to ${recipient}.`)
+    } catch (err) {
+      toast.error(err?.message || 'Could not send test email.')
+    } finally {
+      setSendingTestEmail(false)
     }
   }
 
@@ -511,26 +543,30 @@ export function SettingsPage() {
 
             {section === 'email' && (
               <div className="space-y-4">
-                <h2 className="text-sm font-bold">G. Transactional Email Settings</h2>
+                <h2 className="text-sm font-bold">G. Transactional Email Settings (Google SMTP / Resend)</h2>
                 <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--color-surface-subtle)] p-3 text-xs">
-                  <Badge tone={backendStatus?.hasResendApiKey ? 'success' : 'warning'}>
-                    RESEND_API_KEY (Server): {backendStatus?.hasResendApiKey ? 'Configured' : 'Not Configured (Log-Only Mode)'}
+                  <Badge tone={backendStatus?.hasSmtpConfig ? 'success' : 'warning'}>
+                    SMTP ({backendStatus?.smtpHost || 'smtp.gmail.com'}): {backendStatus?.hasSmtpConfig ? 'Configured' : 'Not Set on Server'}
                   </Badge>
-                  <span className="text-[var(--color-text-muted)]">API keys &amp; SMTP passwords are stored strictly on the server.</span>
+                  <Badge tone={backendStatus?.hasResendApiKey ? 'success' : 'neutral'}>
+                    RESEND_API_KEY: {backendStatus?.hasResendApiKey ? 'Configured' : 'Optional / Not Set'}
+                  </Badge>
+                  <span className="text-[var(--color-text-muted)]">Google App Passwords &amp; API keys are stored strictly in Vercel server env vars.</span>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Field label="Provider Mode" htmlFor="set-em-prov">
                     <Select id="set-em-prov" disabled={!canWrite} value={form.email_provider} onChange={(e) => setForm((p) => ({ ...p, email_provider: e.target.value }))}>
-                      <option value="unconfigured">Unconfigured (Log-Only)</option>
+                      <option value="smtp">Google / Custom SMTP (Nodemailer)</option>
                       <option value="resend">Resend API (Server Key)</option>
                       <option value="supabase_auth_only">Supabase Auth Emails Only</option>
+                      <option value="unconfigured">Unconfigured (Log-Only)</option>
                     </Select>
                   </Field>
                   <Field label="Sender Name" htmlFor="set-em-name">
                     <Input id="set-em-name" disabled={!canWrite} value={form.email_sender_name} onChange={(e) => setForm((p) => ({ ...p, email_sender_name: e.target.value }))} />
                   </Field>
-                  <Field label="Sender Email" htmlFor="set-em-addr">
-                    <Input id="set-em-addr" type="email" disabled={!canWrite} value={form.email_sender_address} onChange={(e) => setForm((p) => ({ ...p, email_sender_address: e.target.value }))} placeholder="orders@yourdomain.com" />
+                  <Field label="Sender Email (Gmail Address)" htmlFor="set-em-addr">
+                    <Input id="set-em-addr" type="email" disabled={!canWrite} value={form.email_sender_address} onChange={(e) => setForm((p) => ({ ...p, email_sender_address: e.target.value }))} placeholder="yourstore@gmail.com" />
                   </Field>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -538,6 +574,31 @@ export function SettingsPage() {
                   <Checkbox id="em-pay" label="Payment Verification Emails" disabled={!canWrite} checked={form.email_payment_confirmation} onChange={(v) => setForm((p) => ({ ...p, email_payment_confirmation: v }))} />
                   <Checkbox id="em-ref" label="Refund Notification Emails" disabled={!canWrite} checked={form.email_refund_notification} onChange={(v) => setForm((p) => ({ ...p, email_refund_notification: v }))} />
                   <Checkbox id="em-inv" label="Invoice Issued Emails" disabled={!canWrite} checked={form.email_invoice_notification} onChange={(v) => setForm((p) => ({ ...p, email_invoice_notification: v }))} />
+                </div>
+
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]/60 p-4 space-y-2.5">
+                  <p className="text-xs font-bold text-[var(--color-text-primary)]">Verify Live SMTP Delivery</p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input
+                      type="email"
+                      value={testEmailTo}
+                      onChange={(e) => setTestEmailTo(e.target.value)}
+                      placeholder={user?.email || 'recipient@gmail.com'}
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      loading={sendingTestEmail}
+                      onClick={handleSendTestEmail}
+                    >
+                      <Send className="h-4 w-4" aria-hidden="true" />
+                      Send Test Email
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-[var(--color-text-muted)]">
+                    Uses server-side <code className="font-mono">SMTP_HOST</code>, <code className="font-mono">SMTP_PORT</code>, <code className="font-mono">SMTP_USER</code>, and <code className="font-mono">SMTP_PASS</code> (16-char Google App Password) from Vercel.
+                  </p>
                 </div>
               </div>
             )}

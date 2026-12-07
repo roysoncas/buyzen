@@ -2,6 +2,7 @@ import {
   applyStrictCors,
   getCanonicalAppUrl,
   getRazorpayConfig,
+  getSmtpConfig,
   getSupabaseAdmin,
   requireAuthorizedStaff,
 } from './_lib/server.js'
@@ -19,6 +20,7 @@ export default async function handler(req, res) {
 
   const supabaseAdmin = getSupabaseAdmin()
   const { keyId, keySecret, webhookSecret, mode } = getRazorpayConfig()
+  const smtp = getSmtpConfig()
   const appUrl = getCanonicalAppUrl()
 
   if (!supabaseAdmin) {
@@ -28,6 +30,8 @@ export default async function handler(req, res) {
       hasRazorpayKeySecret: Boolean(keySecret),
       hasRazorpayWebhookSecret: Boolean(webhookSecret),
       hasResendApiKey: Boolean((process.env.RESEND_API_KEY || '').trim()),
+      hasSmtpConfig: Boolean(smtp.configured),
+      smtpHost: smtp.host || 'smtp.gmail.com',
       razorpayMode: mode,
       webhookEndpointUrl: `${appUrl}/api/razorpay-webhook`,
       appUrl,
@@ -42,6 +46,8 @@ export default async function handler(req, res) {
       hasRazorpayKeySecret: Boolean(keySecret),
       hasRazorpayWebhookSecret: Boolean(webhookSecret),
       hasResendApiKey: Boolean((process.env.RESEND_API_KEY || '').trim()),
+      hasSmtpConfig: Boolean(smtp.configured),
+      smtpHost: smtp.host || 'smtp.gmail.com',
       razorpayMode: mode,
       webhookEndpointUrl: `${appUrl}/api/razorpay-webhook`,
       appUrl,
