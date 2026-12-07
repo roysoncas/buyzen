@@ -30,7 +30,7 @@ export function PaymentModeSelector({
     : RAZORPAY_PAYMENT_MODES.filter((m) => m.isOnline)
 
   return (
-    <div className={`grid gap-2.5 ${compact ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+    <div className="grid gap-2.5 sm:grid-cols-2">
       {modes.map((mode) => {
         const Icon = MODE_ICON[mode.id] || CreditCard
         const selected = value === mode.id
@@ -40,7 +40,7 @@ export function PaymentModeSelector({
             type="button"
             onClick={() => onChange(mode.id)}
             aria-pressed={selected}
-            className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-left transition-all ${
+            className={`flex cursor-pointer items-start gap-3 rounded-2xl border ${compact ? 'p-2.5' : 'p-3'} text-left transition-all ${
               selected
                 ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-soft)]/60 shadow-xs'
                 : 'border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 hover:border-[var(--color-brand-primary)]/45'
@@ -56,8 +56,8 @@ export function PaymentModeSelector({
               <Icon className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="truncate text-xs font-extrabold text-[var(--color-text-primary)]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-extrabold leading-tight text-[var(--color-text-primary)]">
                   {mode.label}
                 </span>
                 {mode.badge && (
