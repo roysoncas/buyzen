@@ -4,8 +4,12 @@ import {
   ChevronRight,
   Clock,
   CreditCard,
+  Download,
+  ExternalLink,
+  FileText,
   MapPin,
   Package,
+  Printer,
   RotateCcw,
   Truck,
   XCircle,
@@ -18,11 +22,12 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/ui/FeedbackSt
 import { Field, Textarea } from '../../components/ui/FormFields'
 import { useToast } from '../../hooks/useToast'
 import { formatDateTime, formatINR } from '../../lib/formatters'
-import { initiateRazorpayPayment } from '../../lib/razorpayService'
+import { downloadInvoicePdf, openPrintableInvoiceWindow } from '../../lib/invoicePdf'
+import { initiateVerifiedRazorpayPayment } from '../../lib/razorpayService'
 import { formatSupabaseError, supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { PaymentModeSelector } from './components/PaymentModeSelector'
-import { fetchCustomerOrderDetail, recordCustomerPayment } from './services/accountService'
+import { fetchCustomerOrderDetail } from './services/accountService'
 
 const MILESTONES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered']
 
@@ -32,6 +37,7 @@ export function OrderDetailPage() {
   const toast = useToast()
 
   const [order, setOrder] = useState(null)
+  const [invoiceDoc, setInvoiceDoc] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -49,6 +55,17 @@ export function OrderDetailPage() {
     try {
       const detail = await fetchCustomerOrderDetail(id)
       setOrder(detail)
+      if (detail?.id && supabase) {
+        const { data: inv } = await supabase
+          .from('invoices')
+          .select('*')
+          .eq('order_id', detail.id)
+          .eq('status', 'issued')
+          .order('issued_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        setInvoiceDoc(inv || null)
+      }
     } catch (err) {
       setError(formatSupabaseError(err, 'Could not load order details.'))
     } finally {
@@ -115,7 +132,7 @@ export function OrderDetailPage() {
     setPayingOnline(true)
     try {
       const addr = order.shipping_address_snapshot || {}
-      const result = await initiateRazorpayPayment({
+      const result = await initiateVerifiedRazorpayPayment({
         order,
         selectedMode: selectedPayMode,
         customer: {
@@ -126,35 +143,18 @@ export function OrderDetailPage() {
       })
 
       if (result.status === 'paid') {
-        await recordCustomerPayment({
-          orderId: order.id,
-          providerPaymentId: result.providerPaymentId,
-          providerOrderId: result.providerOrderId,
-          signature: result.signature,
-          paymentMethod: result.paymentMethod,
-          paymentStatus: 'paid',
-          safeMetadata: {
-            verified_server_side: result.verifiedServerSide,
-            source: 'order_detail_retry',
-          },
-        })
-        toast.success(`Payment verified (${result.providerPaymentId})!`)
+        toast.success(`Payment verified (${result.provider_payment_id})!`)
         setShowPayPanel(false)
         await loadOrder()
+      } else if (result.status === 'authorized' || result.status === 'verification_pending') {
+        toast.info(result.errorDescription || 'Payment awaiting backend verification/webhook.')
+        await loadOrder()
       } else if (result.status === 'failed') {
-        await recordCustomerPayment({
-          orderId: order.id,
-          providerPaymentId: result.providerPaymentId,
-          providerOrderId: result.providerOrderId,
-          paymentMethod: result.paymentMethod,
-          paymentStatus: 'failed',
-          safeMetadata: { error_description: result.errorDescription || '' },
-        }).catch(() => {})
         toast.error(result.errorDescription || 'Payment failed.')
         await loadOrder()
       }
     } catch (err) {
-      toast.error(err?.message || 'Could not launch Razorpay Checkout.')
+      toast.error(err?.message || 'Could not launch verified Razorpay Checkout.')
     } finally {
       setPayingOnline(false)
     }
@@ -214,10 +214,43 @@ export function OrderDetailPage() {
                 Placed on {formatDateTime(order.placed_at)}
                 {order.courier_name ? ` · Courier: ${order.courier_name}` : ''}
                 {order.manual_tracking_ref ? ` · Tracking Ref: ${order.manual_tracking_ref}` : ''}
+                {order.shipment?.tracking_url && (
+                  <>
+                    {' · '}
+                    <a
+                      href={order.shipment.tracking_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 font-semibold text-[var(--color-brand-primary)] hover:underline"
+                    >
+                      Track Shipment <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </>
+                )}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {invoiceDoc && (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openPrintableInvoiceWindow(invoiceDoc)}
+                  >
+                    <Printer className="h-4 w-4" />
+                    View / Print {invoiceDoc.is_gst_invoice ? 'Tax Invoice' : 'Receipt'}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void downloadInvoicePdf(invoiceDoc)}
+                  >
+                    <Download className="h-4 w-4" />
+                    Download PDF
+                  </Button>
+                </>
+              )}
               {['unpaid', 'pending', 'failed'].includes(order.payment_status) &&
                 ['pending', 'confirmed'].includes(order.order_status) && (
                   <Button
@@ -379,10 +412,40 @@ export function OrderDetailPage() {
                     <dt className="text-[var(--color-text-secondary)]">Shipping</dt>
                     <dd className="tabular-nums font-semibold">{formatINR(order.shipping_charge)}</dd>
                   </div>
-                  {Number(order.tax_total) > 0 && (
+                  {Number(order.taxable_amount) > 0 && Number(order.tax_total) > 0 && (
+                    <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                      <dt>Taxable Value</dt>
+                      <dd className="tabular-nums font-semibold">{formatINR(order.taxable_amount)}</dd>
+                    </div>
+                  )}
+                  {Number(order.cgst_total) > 0 && (
+                    <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                      <dt>CGST</dt>
+                      <dd className="tabular-nums font-semibold">{formatINR(order.cgst_total)}</dd>
+                    </div>
+                  )}
+                  {Number(order.sgst_total) > 0 && (
+                    <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                      <dt>SGST</dt>
+                      <dd className="tabular-nums font-semibold">{formatINR(order.sgst_total)}</dd>
+                    </div>
+                  )}
+                  {Number(order.igst_total) > 0 && (
+                    <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                      <dt>IGST</dt>
+                      <dd className="tabular-nums font-semibold">{formatINR(order.igst_total)}</dd>
+                    </div>
+                  )}
+                  {Number(order.tax_total) > 0 && Number(order.cgst_total || 0) === 0 && Number(order.igst_total || 0) === 0 && (
                     <div className="flex justify-between">
                       <dt className="text-[var(--color-text-secondary)]">GST Tax</dt>
                       <dd className="tabular-nums font-semibold">{formatINR(order.tax_total)}</dd>
+                    </div>
+                  )}
+                  {Number(order.shipping_tax_amount) > 0 && (
+                    <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                      <dt>Shipping GST</dt>
+                      <dd className="tabular-nums font-semibold">{formatINR(order.shipping_tax_amount)}</dd>
                     </div>
                   )}
                   <div className="flex justify-between border-t border-[var(--color-border)] pt-3 text-base">
@@ -391,6 +454,22 @@ export function OrderDetailPage() {
                       {formatINR(order.grand_total)}
                     </dd>
                   </div>
+                  {invoiceDoc && (
+                    <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 text-xs">
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1 font-bold text-[var(--color-text-primary)]">
+                          <FileText className="h-3.5 w-3.5 text-[var(--color-brand-primary)]" />
+                          {invoiceDoc.invoice_number}
+                        </p>
+                        <p className="text-[11px] text-[var(--color-text-muted)]">
+                          {invoiceDoc.is_gst_invoice ? 'GST Tax Invoice' : 'Non-GST Order Receipt'}
+                        </p>
+                      </div>
+                      <Button variant="secondary" size="sm" onClick={() => void downloadInvoicePdf(invoiceDoc)}>
+                        PDF
+                      </Button>
+                    </div>
+                  )}
                   {order.latest_payment?.provider_payment_id && (
                     <div className="mt-3 rounded-xl bg-[var(--color-surface-subtle)] p-3 text-xs">
                       <p className="font-bold text-[var(--color-text-primary)]">Razorpay Receipt</p>

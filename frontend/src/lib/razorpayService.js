@@ -1,5 +1,6 @@
+import { supabase } from './supabaseClient'
+
 const RAZORPAY_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js'
-const DEFAULT_TEST_KEY_ID = 'rzp_test_U8GDnF2MZwaD6p'
 
 let scriptPromise = null
 
@@ -7,7 +8,7 @@ export const RAZORPAY_PAYMENT_MODES = [
   {
     id: 'all',
     label: 'All Razorpay Modes',
-    subtitle: 'UPI / QR, Cards, Netbanking, Wallets & EMI / Pay Later',
+    subtitle: 'UPI / QR, Cards, Netbanking, Wallets & EMI (subject to account activation)',
     badge: 'Recommended',
     isOnline: true,
   },
@@ -28,36 +29,35 @@ export const RAZORPAY_PAYMENT_MODES = [
   {
     id: 'netbanking',
     label: 'Netbanking',
-    subtitle: 'SBI, HDFC, ICICI, Axis & 50+ Indian banks',
+    subtitle: 'SBI, HDFC, ICICI, Axis & Indian banks',
     badge: null,
     isOnline: true,
   },
   {
     id: 'wallet',
     label: 'Mobile Wallets',
-    subtitle: 'PhonePe, Amazon Pay, Mobikwik, Freecharge',
+    subtitle: 'Supported Razorpay wallets',
     badge: null,
     isOnline: true,
   },
   {
     id: 'emi',
     label: 'EMI & Pay Later',
-    subtitle: 'Cardless EMI, Simpl, LazyPay, ZestMoney',
+    subtitle: 'Eligible EMI & Pay Later options',
     badge: null,
     isOnline: true,
   },
   {
     id: 'cod',
     label: 'Cash on Delivery (COD)',
-    subtitle: 'Pay by cash or UPI on doorstep delivery',
-    badge: 'Pay Later',
+    subtitle: 'Pay upon delivery (available only when enabled by store admin)',
+    badge: 'Pay on Delivery',
     isOnline: false,
   },
 ]
 
 export function getRazorpayKeyId() {
-  const configured = import.meta.env.VITE_RAZORPAY_KEY_ID
-  return configured && String(configured).trim() ? String(configured).trim() : DEFAULT_TEST_KEY_ID
+  return String(import.meta.env.VITE_RAZORPAY_KEY_ID || '').trim()
 }
 
 export function loadRazorpayCheckoutScript() {
@@ -71,10 +71,14 @@ export function loadRazorpayCheckoutScript() {
     const existing = document.querySelector(`script[src="${RAZORPAY_SCRIPT_URL}"]`)
     if (existing) {
       existing.addEventListener('load', () => resolve(window.Razorpay), { once: true })
-      existing.addEventListener('error', () => {
-        scriptPromise = null
-        reject(new Error('Could not load Razorpay Checkout script.'))
-      }, { once: true })
+      existing.addEventListener(
+        'error',
+        () => {
+          scriptPromise = null
+          reject(new Error('Could not load Razorpay Checkout script.'))
+        },
+        { once: true },
+      )
       return
     }
 
@@ -114,54 +118,18 @@ function buildDisplayConfig(selectedMode) {
   if (!chosen) return undefined
 
   return {
-    blocks: {
-      preferred: chosen,
-    },
+    blocks: { preferred: chosen },
     sequence: ['block.preferred'],
-    preferences: {
-      show_default_blocks: true,
-    },
+    preferences: { show_default_blocks: true },
   }
 }
 
-async function tryCreateServerRazorpayOrder(amountPaise, orderNumber) {
-  try {
-    const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), 3000)
-    const res = await fetch('/api/razorpay-order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amountPaise, receipt: orderNumber }),
-      signal: ctrl.signal,
-    })
-    clearTimeout(timer)
-    if (!res.ok) return null
-    const data = await res.json()
-    return data?.configured && data?.orderId ? data.orderId : null
-  } catch {
-    return null
-  }
-}
-
-async function tryVerifyServerPayment(response) {
-  if (!response?.razorpay_order_id || !response?.razorpay_signature) {
-    return { verified: false, method: null }
-  }
-  try {
-    const res = await fetch('/api/razorpay-verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(response),
-    })
-    if (!res.ok) return { verified: false, method: null }
-    const data = await res.json()
-    return {
-      verified: Boolean(data?.verified),
-      method: data?.method || null,
-    }
-  } catch {
-    return { verified: false, method: null }
-  }
+async function getAccessToken() {
+  if (!supabase) throw new Error('Supabase client is not configured.')
+  const { data } = await supabase.auth.getSession()
+  const token = data?.session?.access_token
+  if (!token) throw new Error('Please sign in again to continue payment.')
+  return token
 }
 
 function normalizePhone(phone) {
@@ -172,30 +140,52 @@ function normalizePhone(phone) {
 }
 
 /**
- * Opens Razorpay Standard Checkout supporting all Indian payment modes.
- * Returns { status: 'paid' | 'failed' | 'dismissed', ... }.
+ * Strictly server-backed Razorpay Checkout flow:
+ * 1. Requests authoritative Razorpay Order from /api/razorpay-order (never sends amount from browser).
+ * 2. Opens Razorpay Standard Checkout with server-issued order_id & amount_paise.
+ * 3. Sends callback signature to /api/razorpay-verify for HMAC-SHA256 verification & DB finalization.
+ * Never marks an order as paid from client callbacks alone.
  */
-export async function initiateRazorpayPayment({
+export async function initiateVerifiedRazorpayPayment({
   order,
   selectedMode = 'all',
   customer = {},
 }) {
+  const token = await getAccessToken()
+
+  const orderRes = await fetch('/api/razorpay-order', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      orderId: order.id,
+      selectedMode,
+    }),
+  })
+
+  const orderData = await orderRes.json().catch(() => ({}))
+  if (!orderRes.ok) {
+    throw new Error(
+      orderData?.error ||
+        'Could not create verified Razorpay order. Ensure backend payment secrets are configured.',
+    )
+  }
+
   const RazorpayCtor = await loadRazorpayCheckoutScript()
-  const key = getRazorpayKeyId()
-  const amountPaise = Math.max(100, Math.round(Number(order?.grand_total || 0) * 100))
-  const serverOrderId = await tryCreateServerRazorpayOrder(amountPaise, order?.order_number)
   const displayConfig = buildDisplayConfig(selectedMode)
 
   return new Promise((resolve) => {
     let settled = false
 
     const options = {
-      key,
-      amount: amountPaise,
-      currency: 'INR',
+      key: orderData.keyId || getRazorpayKeyId(),
+      amount: orderData.amountPaise,
+      currency: orderData.currency || 'INR',
+      order_id: orderData.razorpayOrderId,
       name: 'BUYZEN',
-      description: `Order ${order?.order_number || ''}`.trim(),
-      ...(serverOrderId ? { order_id: serverOrderId } : {}),
+      description: `Order ${orderData.orderNumber || order.order_number || ''}`.trim(),
       ...(displayConfig ? { config: { display: displayConfig } } : {}),
       prefill: {
         name: customer?.name || '',
@@ -203,37 +193,57 @@ export async function initiateRazorpayPayment({
         contact: normalizePhone(customer?.phone),
       },
       notes: {
-        buyzen_order_id: order?.id || '',
-        buyzen_order_number: order?.order_number || '',
-        selected_mode: selectedMode,
+        buyzen_order_id: order.id,
+        buyzen_order_number: orderData.orderNumber || order.order_number || '',
       },
-      theme: {
-        color: '#2563EB',
-      },
+      theme: { color: '#2563EB' },
       modal: {
         confirm_close: true,
         ondismiss: () => {
           if (settled) return
           settled = true
-          resolve({
-            status: 'dismissed',
-            paymentMethod: selectedMode === 'all' ? 'razorpay' : selectedMode,
-          })
+          resolve({ status: 'dismissed' })
         },
       },
       handler: async (response) => {
         if (settled) return
         settled = true
-        const serverCheck = await tryVerifyServerPayment(response)
-        resolve({
-          status: 'paid',
-          providerPaymentId: response?.razorpay_payment_id || null,
-          providerOrderId: response?.razorpay_order_id || serverOrderId || null,
-          signature: response?.razorpay_signature || null,
-          paymentMethod:
-            serverCheck.method || (selectedMode === 'all' ? 'razorpay' : selectedMode),
-          verifiedServerSide: serverCheck.verified,
-        })
+        try {
+          const verifyRes = await fetch('/api/razorpay-verify', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              internalOrderId: order.id,
+              razorpay_order_id: response?.razorpay_order_id,
+              razorpay_payment_id: response?.razorpay_payment_id,
+              razorpay_signature: response?.razorpay_signature,
+            }),
+          })
+          const verifyData = await verifyRes.json().catch(() => ({}))
+          if (!verifyRes.ok) {
+            resolve({
+              status: 'verification_pending',
+              errorDescription:
+                verifyData?.error ||
+                'Payment received by Razorpay, awaiting backend verification/webhook confirmation.',
+            })
+            return
+          }
+          resolve({
+            status: verifyData.verified ? 'paid' : verifyData.payment_status || 'pending',
+            ...verifyData,
+          })
+        } catch (err) {
+          resolve({
+            status: 'verification_pending',
+            errorDescription:
+              err?.message ||
+              'Network interrupted during verification. Your order status will sync automatically via webhook.',
+          })
+        }
       },
     }
 
@@ -241,16 +251,59 @@ export async function initiateRazorpayPayment({
     rzp.on('payment.failed', (failEvent) => {
       if (settled) return
       settled = true
-      const errInfo = failEvent?.error || {}
       resolve({
         status: 'failed',
-        providerPaymentId: errInfo?.metadata?.payment_id || null,
-        providerOrderId: errInfo?.metadata?.order_id || serverOrderId || null,
-        paymentMethod: selectedMode === 'all' ? 'razorpay' : selectedMode,
-        errorDescription: errInfo?.description || 'Payment failed in Razorpay Checkout.',
-        errorReason: errInfo?.reason || null,
+        errorDescription: failEvent?.error?.description || 'Payment failed in Razorpay Checkout.',
       })
     })
     rzp.open()
   })
+}
+
+export async function initiateServerRefund({
+  paymentRecordId,
+  amountInr,
+  reason,
+  restockApproved = false,
+}) {
+  const token = await getAccessToken()
+  const res = await fetch('/api/razorpay-refund', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ paymentRecordId, amountInr, reason, restockApproved }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data?.error || 'Refund request failed.')
+  return data
+}
+
+export async function reconcileOrderPayment(orderId) {
+  const token = await getAccessToken()
+  const res = await fetch('/api/razorpay-reconcile', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ orderId }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data?.error || 'Payment reconciliation failed.')
+  return data
+}
+
+export async function fetchBackendConfigStatus() {
+  try {
+    const token = await getAccessToken()
+    const res = await fetch('/api/config-status', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) return null
+    return await res.json()
+  } catch {
+    return null
+  }
 }

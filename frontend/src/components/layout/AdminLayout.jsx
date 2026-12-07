@@ -4,6 +4,7 @@ import {
   Award,
   Bell,
   Boxes,
+  CreditCard,
   FolderTree,
   Globe,
   Image as ImageIcon,
@@ -53,6 +54,7 @@ const NAV_GROUPS = [
     groupKey: 'groupCommerce',
     items: [
       { to: '/admin/orders', labelKey: 'orders', icon: ShoppingBag, perm: 'orders.read' },
+      { to: '/admin/payments', labelKey: 'payments', icon: CreditCard, perm: 'orders.read' },
       { to: '/admin/customers', labelKey: 'customers', icon: Users, perm: 'customers.read' },
       { to: '/admin/coupons', labelKey: 'coupons', icon: Tag, perm: 'coupons.read' },
       { to: '/admin/taxes', labelKey: 'taxes', icon: ReceiptIndianRupee, perm: 'taxes.read' },
@@ -77,6 +79,7 @@ const ROUTE_LABELS = {
   '/admin/suppliers': 'suppliers',
   '/admin/inventory': 'inventory',
   '/admin/orders': 'orders',
+  '/admin/payments': 'payments',
   '/admin/customers': 'customers',
   '/admin/coupons': 'coupons',
   '/admin/taxes': 'taxes',

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { getCanonicalAppUrl } from './appUrls'
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim()
 const supabaseKey = (
@@ -25,9 +26,7 @@ export const supabase = isSupabaseConfigured
   : null
 
 export function getAppUrl() {
-  const configured = (import.meta.env.VITE_APP_URL || '').trim()
-  if (configured) return configured.replace(/\/+$/, '')
-  return typeof window !== 'undefined' ? window.location.origin : ''
+  return getCanonicalAppUrl()
 }
 
 /**

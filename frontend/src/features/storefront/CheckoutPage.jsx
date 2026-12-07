@@ -8,14 +8,13 @@ import { EmptyState } from '../../components/ui/FeedbackStates'
 import { Checkbox, Field, Input, Textarea } from '../../components/ui/FormFields'
 import { useToast } from '../../hooks/useToast'
 import { formatINR } from '../../lib/formatters'
-import { initiateRazorpayPayment, RAZORPAY_PAYMENT_MODES } from '../../lib/razorpayService'
+import { initiateVerifiedRazorpayPayment, RAZORPAY_PAYMENT_MODES } from '../../lib/razorpayService'
 import { formatSupabaseError, supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { PaymentModeSelector } from './components/PaymentModeSelector'
 import {
   listCustomerAddresses,
   previewCustomerCheckout,
-  recordCustomerPayment,
   saveCustomerAddress,
   validateIndianAddress,
 } from './services/accountService'
@@ -103,7 +102,7 @@ export function CheckoutPage() {
     async (orderObj, modeOverride = paymentMode) => {
       setPayingOnline(true)
       try {
-        const result = await initiateRazorpayPayment({
+        const result = await initiateVerifiedRazorpayPayment({
           order: orderObj,
           selectedMode: modeOverride === 'cod' ? 'all' : modeOverride,
           customer: {
@@ -114,48 +113,30 @@ export function CheckoutPage() {
         })
 
         if (result.status === 'paid') {
-          try {
-            const updated = await recordCustomerPayment({
-              orderId: orderObj.id,
-              providerPaymentId: result.providerPaymentId,
-              providerOrderId: result.providerOrderId,
-              signature: result.signature,
-              paymentMethod: result.paymentMethod,
-              paymentStatus: 'paid',
-              safeMetadata: {
-                verified_server_side: result.verifiedServerSide,
-                selected_mode: modeOverride,
-              },
-            })
-            setConfirmedOrder((prev) => ({ ...prev, ...updated }))
-            toast.success(`Payment confirmed (${result.providerPaymentId})!`)
-          } catch (rpcErr) {
-            toast.error(
-              formatSupabaseError(
-                rpcErr,
-                'Payment succeeded in Razorpay, but saving status in database failed. Run phase4_razorpay_migration.sql if not applied yet.',
-              ),
-            )
-          }
+          setConfirmedOrder((prev) => ({
+            ...prev,
+            order_status: result.order_status || 'confirmed',
+            payment_status: 'paid',
+            payment_method: result.payment_method,
+            provider_payment_id: result.provider_payment_id,
+            invoice_id: result.invoice_id || null,
+            invoice_number: result.invoice_number || null,
+          }))
+          toast.success(`Payment verified (${result.provider_payment_id})!`)
+        } else if (result.status === 'authorized' || result.status === 'verification_pending') {
+          setConfirmedOrder((prev) => ({ ...prev, payment_status: result.payment_status || 'pending' }))
+          toast.info(
+            result.errorDescription ||
+              'Payment received and awaiting backend/webhook confirmation. Your order will update automatically.',
+          )
         } else if (result.status === 'failed') {
-          await recordCustomerPayment({
-            orderId: orderObj.id,
-            providerPaymentId: result.providerPaymentId,
-            providerOrderId: result.providerOrderId,
-            paymentMethod: result.paymentMethod,
-            paymentStatus: 'failed',
-            safeMetadata: {
-              error_description: result.errorDescription || '',
-              error_reason: result.errorReason || '',
-            },
-          }).catch(() => {})
           setConfirmedOrder((prev) => ({ ...prev, payment_status: 'failed' }))
           toast.error(result.errorDescription || 'Payment failed. You can retry with any Razorpay mode below.')
         } else {
-          toast.info('Payment window closed. Your order is saved — click Pay Now whenever ready.')
+          toast.info('Payment window closed. Your order remains pending — click Pay Now whenever ready.')
         }
       } catch (err) {
-        toast.error(err?.message || 'Could not launch Razorpay Checkout.')
+        toast.error(err?.message || 'Could not launch verified Razorpay Checkout.')
       } finally {
         setPayingOnline(false)
       }
@@ -203,6 +184,7 @@ export function CheckoutPage() {
           {confirmedOrder.provider_payment_id && (
             <p className="mt-2 font-mono text-xs text-[var(--color-text-muted)]">
               Razorpay Payment ID: {confirmedOrder.provider_payment_id}
+              {confirmedOrder.invoice_number ? ` · Invoice: ${confirmedOrder.invoice_number}` : ''}
             </p>
           )}
 
@@ -537,11 +519,15 @@ export function CheckoutPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-sm font-bold">
                   <CreditCard className="h-4 w-4 text-[var(--color-brand-primary)]" />
-                  Payment Method (Razorpay All Modes + COD)
+                  Payment Method (Razorpay{preview?.cod_enabled ? ' + COD' : ''})
                 </h3>
                 <Badge tone="brand">UPI · Cards · Netbanking · Wallets · EMI</Badge>
               </div>
-              <PaymentModeSelector value={paymentMode} onChange={setPaymentMode} includeCod />
+              <PaymentModeSelector
+                value={paymentMode === 'cod' && !preview?.cod_enabled ? 'all' : paymentMode}
+                onChange={setPaymentMode}
+                includeCod={Boolean(preview?.cod_enabled)}
+              />
             </div>
           </form>
         </Card>
@@ -599,15 +585,14 @@ export function CheckoutPage() {
               </div>
             )}
 
-            <div className="flex justify-between">
-              <dt className="text-[var(--color-text-secondary)]">Shipping</dt>
-              <dd className="tabular-nums font-bold">
-                {preview ? formatINR(preview.shipping_charge) : 'Calculated on submit'}
-              </dd>
-            </div>
-
-            {preview?.is_gst_registered && Number(preview.tax_total) > 0 && (
+            {preview?.is_gst_registered && (
               <>
+                <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                  <dt>
+                    Taxable Value ({preview.tax_pricing_mode === 'tax_inclusive' ? 'GST Incl.' : 'GST Excl.'})
+                  </dt>
+                  <dd className="tabular-nums">{formatINR(preview.taxable_amount)}</dd>
+                </div>
                 {Number(preview.cgst_total) > 0 && (
                   <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
                     <dt>CGST</dt>
@@ -627,6 +612,20 @@ export function CheckoutPage() {
                   </div>
                 )}
               </>
+            )}
+
+            <div className="flex justify-between">
+              <dt className="text-[var(--color-text-secondary)]">Shipping</dt>
+              <dd className="tabular-nums font-bold">
+                {preview ? formatINR(preview.shipping_charge) : 'Calculated on submit'}
+              </dd>
+            </div>
+
+            {Number(preview?.shipping_tax_amount || 0) > 0 && (
+              <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                <dt>Shipping GST</dt>
+                <dd className="tabular-nums">{formatINR(preview.shipping_tax_amount)}</dd>
+              </div>
             )}
 
             <div className="flex justify-between border-t border-[var(--color-border)] pt-3 text-base">

@@ -43,3 +43,10 @@ Use statuses: Confirmed, Proposed, Open, Rejected, Superseded. Include date, sou
 | D-037 | Real database-backed support tickets (`support_tickets` + `/support` customer form) | Confirmed | 2026-12-04 — Internal staff notes hidden from customers via RLS |
 
 Add new decisions rather than silently editing history. If a decision is superseded, mark the old one Superseded and link the replacement.
+
+| D-038 | Phase 4 Trusted Backend Runtime | Vercel Serverless Functions (`frontend/api/*.js`) with server-only env vars | Auto-deploys cleanly on existing Vercel project; Supabase Edge Function parity documented in `DEPLOYMENT.md` |
+| D-039 | Browser Payment Write Revocation | Revoked `authenticated` execute on `customer_record_payment`; finalized strictly via `service_role` RPC | Guarantees zero browser requests can mark an order paid without server HMAC/webhook verification |
+| D-040 | Cash on Delivery Default | `business_settings.cod_enabled = FALSE` by default | Follows Phase 4 Section 8; admin toggle exists if explicitly approved later |
+| D-041 | Non-GST vs GST Tax Invoice Gate | Issue `order_receipt` (Non-GST) until `is_gst_registered = TRUE` + valid 15-char GSTIN + Legal Name saved | Prevents false GST tax invoice issuance before registration is confirmed |
+| D-042 | Sequential Invoice Allocation | Row-locked `invoice_number_sequences` (default prefix `BZ-2026-`) + unique partial index on issued order invoices | Prevents duplicate invoice numbers under concurrent callbacks/webhooks and never reuses cancelled numbers |
+| D-043 | Transactional Emails | Optional Resend API (`RESEND_API_KEY` server-only) with `email_notification_logs` log-only fallback | Zero broken flows when email provider is not yet configured; zero SMTP/API secrets in browser |

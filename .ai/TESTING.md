@@ -27,3 +27,30 @@
 - [ ] **Product Restricted Fields:** Verify `product_manager` editing price/MRP/tax submits `product_change_requests` instead of mutating `products` directly, and Super Admin approval in `/admin/products` applies atomically.
 - [ ] **Support Isolation:** Verify customer submits ticket at `/support`; `support_agent` sees customer profile/order context and adds `public` + `internal` notes; customer sees `public` replies only.
 - [ ] **Responsive UI:** Check `/staff/*` routes across desktop (`1440px`) and mobile (`375px`).
+
+
+---
+
+## Phase 4 (Step 8) Verification Results (2026-12-07)
+
+### Automated Checks Executed & Passed
+1. **Unit Tests (`node --test frontend/tests/phase4.test.mjs`):** `8/8` passed (`0` failed, `109.8ms`):
+   - Indian state code normalization (`Karnataka` / `29` / `KA` / `Maharashtra` / `New Delhi`).
+   - 0%, 5%, 12%, 18%, 28% GST slabs (exclusive intra-state CGST+SGST, IGST = 0).
+   - Inter-state IGST only (CGST = SGST = 0).
+   - GST-inclusive pricing deriving taxable value without double-taxing.
+   - Multi-slab prorated coupon discount allocation + shipping GST + integer paise totals.
+   - Unregistered / missing GSTIN safe zero-GST behavior.
+   - Distinct Razorpay Checkout vs Webhook HMAC-SHA256 verification & tamper rejection.
+   - Production `VITE_APP_URL` HTTPS / non-localhost / no-trailing-path validation.
+2. **Production Build (`npm.cmd run build`):** Passed (`vite v6.4.6`, `2,007` modules transformed in `3.13s`, exit code `0`).
+3. **SQL Structural Audit (`phase4_production_payments_gst_invoices.sql`):** `DOLLARS=18` (`EVEN=True`, `FINAL_INSIDE=False`), `TOP_LEVEL_IFS=0`, `10` new RLS tables.
+4. **Static Secret Scan:** Zero server secrets or hardcoded Razorpay keys in `frontend/src/` or `frontend/dist/`.
+
+### Blocked / Pending Live External Dashboard Verification
+*(Cannot execute until user runs `phase4_production_payments_gst_invoices.sql` in Supabase and configures server-only secrets in Vercel + Razorpay Test Webhook)*:
+- [ ] Live Razorpay Test-Mode Checkout: successful payment, failed payment, cancellation, pending/authorized payment.
+- [ ] Live Webhook delivery: delayed webhook, duplicate webhook idempotency, invalid webhook signature `401` rejection.
+- [ ] Live Full & Partial Refund initiation + refund balance cap enforcement + refund webhook sync.
+- [ ] Live Reconciliation against Razorpay API in `/admin/payments`.
+- [ ] Live Production Auth flows on `https://buyzen-eight.vercel.app` (signup, verification, password reset redirect, login/logout).

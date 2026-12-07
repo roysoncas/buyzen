@@ -155,6 +155,9 @@ const CouponsPage = lazy(() =>
 const OrdersPage = lazy(() =>
   import('./features/orders/OrdersPage').then((m) => ({ default: m.OrdersPage })),
 )
+const PaymentsPage = lazy(() =>
+  import('./features/payments/PaymentsPage').then((m) => ({ default: m.PaymentsPage })),
+)
 const CustomersPage = lazy(() =>
   import('./features/customers/CustomersPage').then((m) => ({ default: m.CustomersPage })),
 )
@@ -363,6 +366,14 @@ export function App() {
                         element={
                           <ProtectedAdminRoute permission="orders.read">
                             <OrdersPage />
+                          </ProtectedAdminRoute>
+                        }
+                      />
+                      <Route
+                        path="payments"
+                        element={
+                          <ProtectedAdminRoute permission="orders.read">
+                            <PaymentsPage />
                           </ProtectedAdminRoute>
                         }
                       />

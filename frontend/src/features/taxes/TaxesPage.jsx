@@ -9,6 +9,7 @@ import { Checkbox, Field, Input, Textarea } from '../../components/ui/FormFields
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../hooks/useToast'
 import { formatDate, logAdminActivity } from '../../lib/formatters'
+import { SUPPORTED_GST_SLABS } from '../../lib/gstEngine'
 import { formatSupabaseError, supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 
@@ -288,6 +289,32 @@ export function TaxesPage() {
                 placeholder="Enter only verified HSN/SAC"
               />
             </Field>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
+              Quick Indian GST Slab Preset (auto-splits CGST / SGST / IGST)
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {SUPPORTED_GST_SLABS.map((slab) => (
+                <Button
+                  key={slab}
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    setForm((p) => ({
+                      ...p,
+                      cgst_rate: String(slab / 2),
+                      sgst_rate: String(slab / 2),
+                      igst_rate: String(slab),
+                    }))
+                  }
+                >
+                  {slab}% GST
+                </Button>
+              ))}
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">

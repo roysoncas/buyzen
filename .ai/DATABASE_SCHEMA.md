@@ -23,3 +23,21 @@
 - **Hardened RLS:** Includes `product_reviews_anon_read` fix; tightens `activity_logs` reads to `actor_id = auth.uid()` unless `staff.monitor` / `super_admin`.
 - **11 Trusted RPCs (`REVOKE ALL FROM PUBLIC, anon`; `GRANT EXECUTE TO authenticated`):**
   - `staff_get_effective_permissions()`, `staff_update_own_profile(...)`, `staff_update_task_status(...)`, `staff_update_delivery_record(...)`, `staff_submit_product_change(...)`, `staff_get_dashboard_and_report(p_days)`, `customer_create_support_ticket(...)`, `admin_manage_staff_override(...)`, `admin_assign_staff_task(...)`, `admin_review_product_change(...)`, `admin_get_staff_performance(p_days)`.
+
+
+## Phase 4 Additions (`phase4_production_payments_gst_invoices.sql`)
+- **Enum Extension (`public.payment_status_type`):** Added `'created'`, `'authorized'`, `'cancelled'`, `'refund_pending'`.
+- **10 New RLS-Enabled Tables:**
+  1. `public.indian_states` — 37 canonical Indian States/UTs ↔ 2-digit GST State Codes (`01`–`38`) + `resolve_indian_state_code(TEXT)`.
+  2. `public.payment_attempts` — Per-order Razorpay Checkout order attempts & status lifecycle.
+  3. `public.refunds` — Full/partial Razorpay refund records (`provider_refund_id UNIQUE`, `amount_paise`, `restock_approved`, `reason`).
+  4. `public.razorpay_webhook_events` — Idempotent webhook deduplication (`event_id UNIQUE`, `payload_hash`, `processing_status`).
+  5. `public.payment_reconciliation_logs` — Admin reconciliation audit trail.
+  6. `public.invoice_number_sequences` — Row-locked sequential invoice number allocator per prefix.
+  7. `public.invoices` — Immutable GST Tax Invoice / Non-GST Order Receipt snapshots (`invoice_number UNIQUE`, seller/buyer/items/payment JSONB, `pdf_storage_path`).
+  8. `public.shipping_methods` — Configurable delivery methods & charges.
+  9. `public.serviceable_pincodes` — Optional 6-digit Indian PIN code availability & remote surcharge rules.
+  10. `public.email_notification_logs` — Non-secret audit log of transactional email attempts.
+- **Additive Columns:** Extended `business_settings` (registered_state, Razorpay/COD/tax-rounding/shipping-tax/invoice-policy/regional/email settings), `orders` (taxable_amount, cgst/sgst/igst totals, shipping_tax_amount, razorpay_order_id, order_tax_snapshot), `payment_records` (customer_id, amount_paise, signature_verified, verified_via, failure_code/reason, refunded_amount), `product_variants` (`tax_category_id`), and `shipment_records` (`tracking_url`, `shipping_method_code`).
+- **Private Storage Bucket:** `invoices` (`public = FALSE`, PDF only, owner/staff RLS).
+- **Hardened RPCs:** Revoked browser `EXECUTE` on `customer_record_payment`; added `service_role`-only `internal_finalize_razorpay_payment(...)` and `internal_generate_invoice_for_order(...)`, upgraded `customer_preview_checkout` & `customer_place_order` with prorated coupon GST calculation & shipping tax, and added `admin_issue_order_invoice(UUID)`.
