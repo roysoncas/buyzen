@@ -251,10 +251,18 @@ export async function dispatchTransactionalEmail(
     transport = 'resend'
   }
 
+  const validLogEvents = new Set([
+    'order_confirmation',
+    'payment_confirmation',
+    'refund_notification',
+    'invoice_notification',
+  ])
+  const logEventType = validLogEvents.has(eventType) ? eventType : 'order_confirmation'
+
   if (!transport) {
     await supabaseAdmin.from('email_notification_logs').insert({
       recipient_email: recipientEmail,
-      event_type: eventType,
+      event_type: logEventType,
       order_id: orderId,
       invoice_id: invoiceId,
       provider: 'log_only',
@@ -265,8 +273,11 @@ export async function dispatchTransactionalEmail(
   }
 
   if (transport === 'smtp') {
-    // Gmail requires the authenticated account (or verified Send-As alias) as the envelope sender
-    const fromAddr = (biz?.email_sender_address || smtp.fromEmail || smtp.user).trim()
+    const isGmail = smtp.host.toLowerCase().includes('gmail.com')
+    // Gmail requires the authenticated SMTP_USER as the envelope/From sender
+    const configuredSender = (biz?.email_sender_address || smtp.fromEmail || '').trim()
+    const fromAddr = isGmail ? smtp.user : (configuredSender || smtp.user)
+    const replyTo = configuredSender && configuredSender.toLowerCase() !== fromAddr.toLowerCase() ? configuredSender : undefined
     try {
       const transporter = nodemailer.createTransport({
         host: smtp.host,
@@ -279,13 +290,14 @@ export async function dispatchTransactionalEmail(
       })
       const info = await transporter.sendMail({
         from: `"${fromName.replace(/"/g, '')}" <${fromAddr}>`,
+        ...(replyTo ? { replyTo } : {}),
         to: recipientEmail,
         subject,
         html,
       })
       await supabaseAdmin.from('email_notification_logs').insert({
         recipient_email: recipientEmail,
-        event_type: eventType,
+        event_type: logEventType,
         order_id: orderId,
         invoice_id: invoiceId,
         provider: 'smtp',
@@ -298,7 +310,7 @@ export async function dispatchTransactionalEmail(
       const msg = err?.message || 'SMTP email dispatch failed'
       await supabaseAdmin.from('email_notification_logs').insert({
         recipient_email: recipientEmail,
-        event_type: eventType,
+        event_type: logEventType,
         order_id: orderId,
         invoice_id: invoiceId,
         provider: 'smtp',
@@ -328,7 +340,7 @@ export async function dispatchTransactionalEmail(
     const sent = r.ok
     await supabaseAdmin.from('email_notification_logs').insert({
       recipient_email: recipientEmail,
-      event_type: eventType,
+      event_type: logEventType,
       order_id: orderId,
       invoice_id: invoiceId,
       provider: 'resend',
@@ -341,7 +353,7 @@ export async function dispatchTransactionalEmail(
     const msg = err?.message || 'Email dispatch failed'
     await supabaseAdmin.from('email_notification_logs').insert({
       recipient_email: recipientEmail,
-      event_type: eventType,
+      event_type: logEventType,
       order_id: orderId,
       invoice_id: invoiceId,
       provider: 'resend',
