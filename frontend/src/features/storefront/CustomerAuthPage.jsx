@@ -44,12 +44,26 @@ export function CustomerAuthPage({ initialMode = 'signin' }) {
     setMessage(null)
 
     try {
+      const normalizedEmail = email.trim().toLowerCase()
       if (mode === 'signin') {
         const { error: err } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
         })
-        if (err) throw err
+        if (err) {
+          const rawMsg = String(err.message || '').toLowerCase()
+          if (rawMsg.includes('invalid login credentials')) {
+            throw new Error(
+              'Invalid email or password. If this email is new, switch to Create Account. If it was created with Google or you forgot the password, use "Continue with Google" or "Forgot password?".',
+            )
+          }
+          if (rawMsg.includes('email not confirmed')) {
+            throw new Error(
+              'Email not confirmed yet. Check your inbox (and Spam) for the BUYZEN verification link before signing in.',
+            )
+          }
+          throw err
+        }
         toast.success('Signed in to BUYZEN!')
         navigate(redirect, { replace: true })
       } else if (mode === 'signup') {
@@ -60,23 +74,31 @@ export function CustomerAuthPage({ initialMode = 'signin' }) {
           throw new Error('Passwords do not match.')
         }
         const { data: signUpData, error: err } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           options: {
+            emailRedirectTo: `${getAppUrl()}/login`,
             data: { full_name: fullName.trim() },
           },
         })
         if (err) throw err
+        // Supabase returns an empty identities array when the email is already registered (password is NOT changed)
+        if (signUpData?.user && Array.isArray(signUpData.user.identities) && signUpData.user.identities.length === 0) {
+          setError(
+            'An account with this email already exists. Switch to Sign In with your existing password, click "Forgot password?" to reset it, or use "Continue with Google".',
+          )
+          return
+        }
         toast.success('BUYZEN account created!')
         if (signUpData?.session) {
           navigate(redirect, { replace: true })
           return
         }
         setMessage(
-          'Account created! If email confirmation is enabled in Supabase, check your inbox before signing in.',
+          'Account created! Please check your email inbox (and Spam) and click the confirmation link before signing in.',
         )
       } else if (mode === 'forgot') {
-        const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        const { error: err } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: `${getAppUrl()}/reset-password`,
         })
         if (err) throw err
