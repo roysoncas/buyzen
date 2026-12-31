@@ -78,19 +78,12 @@
 
 .buyzen-hero-blueprint {
   position: relative;
-  background-color: #0b0f17;
+  background-color: var(--color-hero-bg);
   background-image:
-    linear-gradient(to right, rgba(244, 246, 250, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(244, 246, 250, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, var(--color-hero-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-hero-grid) 1px, transparent 1px);
   background-size: 44px 44px;
-}
-
-[data-theme='light'] .buyzen-hero-blueprint {
-  background-color: #0b0f17;
-  background-image:
-    linear-gradient(to right, rgba(244, 246, 250, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(244, 246, 250, 0.055) 1px, transparent 1px);
-  background-size: 44px 44px;
+  color: var(--color-hero-ink);
 }
 
 /* Subtle diagonal brushed-titanium grain overlay */
@@ -126,15 +119,16 @@
 
 /* Legacy bento hero mapped to crisp obsidian architectural surface (used by Auth/Staff pages) */
 .buyzen-bento-hero {
-  background-color: #0b0f17;
+  background-color: var(--color-hero-bg);
   background-image:
-    linear-gradient(to right, rgba(244, 246, 250, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(244, 246, 250, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, var(--color-hero-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-hero-grid) 1px, transparent 1px);
   background-size: 40px 40px;
+  color: var(--color-hero-ink);
 }
 
 .buyzen-gradient-text {
-  color: #f4f6fa;
+  color: var(--color-hero-ink);
 }
 
 /* Corner Hairline Registration Marks */
@@ -156,15 +150,15 @@
 .buyzen-corners::before {
   top: -1px;
   left: -1px;
-  border-top: 2px solid var(--color-signal-lime);
-  border-left: 2px solid var(--color-signal-lime);
+  border-top: 2px solid var(--color-hero-corner);
+  border-left: 2px solid var(--color-hero-corner);
 }
 
 .buyzen-corners::after {
   right: -1px;
   bottom: -1px;
-  border-right: 2px solid var(--color-signal-lime);
-  border-bottom: 2px solid var(--color-signal-lime);
+  border-right: 2px solid var(--color-hero-corner);
+  border-bottom: 2px solid var(--color-hero-corner);
 }
 
 .buyzen-corners:hover::before,

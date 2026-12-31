@@ -152,17 +152,17 @@ export function StaffDashboardPage() {
       {error && <ErrorState description={error} onRetry={loadDashboard} />}
 
       {/* Welcome Architectural Header */}
-      <div className="buyzen-hero-blueprint buyzen-corners flex flex-col justify-between gap-5 rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] p-6 text-[#F4F6FA] sm:flex-row sm:items-center sm:p-7">
+      <div className="buyzen-hero-blueprint buyzen-corners flex flex-col justify-between gap-5 rounded-[var(--radius-lg)] border border-[var(--color-hero-border)] p-6 text-[var(--color-hero-ink)] sm:flex-row sm:items-center sm:p-7">
         <div>
-          <div className="font-mono-tech inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[#B8FF2C]/35 bg-[#B8FF2C]/10 px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[#B8FF2C] uppercase">
+          <div className="font-mono-tech inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-brand-soft-border)] bg-[var(--color-hero-accent-soft)] px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--color-hero-accent-text)] uppercase">
             <span className="buyzen-live-dot" aria-hidden="true" />
             {roleDisplay}
             {staff?.department ? ` · ${staff.department}` : ''}
           </div>
-          <h1 className="font-display mt-3 text-2xl font-bold tracking-tight text-[#F4F6FA] sm:text-3xl">
+          <h1 className="font-display mt-3 text-2xl font-bold tracking-tight text-[var(--color-hero-ink)] sm:text-3xl">
             Welcome back, {profile?.full_name || user?.email}
           </h1>
-          <p className="mt-1 text-xs text-[#A3AEC2] sm:text-sm">
+          <p className="mt-1 text-xs text-[var(--color-hero-ink-muted)] sm:text-sm">
             Your operational queue, assigned tasks, and work history are filtered strictly by your
             active PostgreSQL permissions.
           </p>
@@ -175,7 +175,7 @@ export function StaffDashboardPage() {
             </Button>
           </Link>
           <Link to="/staff/reports">
-            <Button variant="secondary" size="sm" className="!border-white/25 !bg-[#131A26] !text-[#F4F6FA] hover:!border-[#B8FF2C] hover:!text-[#B8FF2C]">
+            <Button variant="secondary" size="sm">
               <Activity className="h-4 w-4" />
               Work Summary
             </Button>

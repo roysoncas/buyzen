@@ -78,15 +78,15 @@ export function DealsPage() {
 
   return (
     <div className="mx-auto max-w-[var(--container-max)] space-y-10 px-4 py-8 sm:px-6">
-      <div className="buyzen-hero-blueprint buyzen-corners rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] p-7 text-[#F4F6FA] sm:p-10">
+      <div className="buyzen-hero-blueprint buyzen-corners rounded-[var(--radius-lg)] border border-[var(--color-hero-border)] p-7 text-[var(--color-hero-ink)] sm:p-10">
         <div className="font-mono-tech inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[#FF6B2C] px-2.5 py-1 text-[10.5px] font-bold tracking-[0.08em] text-[#0B0F17] uppercase">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           Verified Deals &amp; Store Coupons
         </div>
-        <h1 className="font-display mt-4 text-3xl font-bold tracking-tight text-[#F4F6FA] sm:text-4xl">
+        <h1 className="font-display mt-4 text-3xl font-bold tracking-tight text-[var(--color-hero-ink)] sm:text-4xl">
           Current Offers on BUYZEN
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#A3AEC2]">
+        <p className="mt-2 max-w-2xl text-sm text-[var(--color-hero-ink-muted)]">
           Every discount shown here is calculated strictly from real database MRP vs. Selling Price,
           and every coupon is validated server-side at checkout.
         </p>

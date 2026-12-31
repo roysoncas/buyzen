@@ -44,9 +44,9 @@ export function LoginPage() {
 
       <div className="buyzen-page-enter grid w-full max-w-4xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)] lg:grid-cols-12">
         {/* Left Architectural Showcase Panel */}
-        <div className="buyzen-hero-blueprint buyzen-corners hidden flex-col justify-between border-r border-white/10 p-9 text-[#F4F6FA] lg:col-span-6 lg:flex">
+        <div className="buyzen-hero-blueprint buyzen-corners hidden flex-col justify-between border-r border-[var(--color-hero-border)] p-9 text-[var(--color-hero-ink)] lg:col-span-6 lg:flex">
           <div>
-            <div className="inline-flex rounded-[var(--radius-sm)] bg-white px-3 py-1.5">
+            <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-white px-3 py-1.5">
               <img
                 src="/brand/buyzen-logo.png"
                 alt="BUYZEN — Shop Smarter. Live Better."
@@ -57,10 +57,10 @@ export function LoginPage() {
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               Commerce Control OS
             </div>
-            <h1 className="font-display mt-4 text-3xl font-bold leading-tight text-[#F4F6FA]">
+            <h1 className="font-display mt-4 text-3xl font-bold leading-tight text-[var(--color-hero-ink)]">
               Precision Admin for Multi-Brand Electronics
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#A3AEC2]">
+            <p className="mt-3 text-sm leading-relaxed text-[var(--color-hero-ink-muted)]">
               Manage catalogue, studio imagery, normalized variants, atomic stock ledgers, and
               role-enforced operations in one architectural console.
             </p>
@@ -76,9 +76,9 @@ export function LoginPage() {
               return (
                 <div
                   key={item.text}
-                  className="flex items-center gap-3 rounded-[var(--radius-md)] border border-white/12 bg-[#131A26] px-3.5 py-2.5 text-xs font-medium text-[#F4F6FA]"
+                  className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-hero-ink)]"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-[#B8FF2C]" strokeWidth={1.75} aria-hidden="true" />
+                  <Icon className="h-4 w-4 shrink-0 text-[var(--color-hero-accent-text)]" strokeWidth={1.75} aria-hidden="true" />
                   <span>{item.text}</span>
                 </div>
               )

@@ -113,9 +113,9 @@ export function DashboardPage() {
           <div className="grid gap-5 lg:grid-cols-12">
             {/* Wide Architectural Command Hero (7 cols) */}
             <div className="lg:col-span-7">
-              <div className="buyzen-hero-blueprint buyzen-corners relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] p-6 text-[#F4F6FA] sm:p-7">
+              <div className="buyzen-hero-blueprint buyzen-corners relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-hero-border)] p-6 text-[var(--color-hero-ink)] sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="font-mono-tech inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[#B8FF2C]/35 bg-[#B8FF2C]/10 px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[#B8FF2C] uppercase">
+                  <div className="font-mono-tech inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-brand-soft-border)] bg-[var(--color-hero-accent-soft)] px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--color-hero-accent-text)] uppercase">
                     <span className="buyzen-live-dot" aria-hidden="true" />
                     BUYZEN Command Center
                   </div>
@@ -124,7 +124,6 @@ export function DashboardPage() {
                     size="sm"
                     onClick={loadDashboard}
                     loading={loading}
-                    className="!border-white/20 !bg-[#131A26] !text-[#F4F6FA] hover:!border-[#B8FF2C] hover:!text-[#B8FF2C]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     Sync
@@ -132,31 +131,31 @@ export function DashboardPage() {
                 </div>
 
                 <div className="mt-6">
-                  <p className="font-mono-tech text-[10.5px] font-semibold tracking-[0.12em] text-[#A3AEC2] uppercase">
+                  <p className="font-mono-tech text-[10.5px] font-semibold tracking-[0.12em] text-[var(--color-hero-ink-muted)] uppercase">
                     Paid Sales Revenue (INR)
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
-                    <h1 className="font-display tabular-nums text-4xl font-bold tracking-tight text-[#F4F6FA] sm:text-5xl">
+                    <h1 className="font-display tabular-nums text-4xl font-bold tracking-tight text-[var(--color-hero-ink)] sm:text-5xl">
                       {formatINR(stats?.paid_sales_inr ?? 0)}
                     </h1>
                     <span className="font-mono-tech rounded-[var(--radius-sm)] bg-[#B8FF2C] px-2 py-0.5 text-[10.5px] font-bold text-[#0B0F17] uppercase">
                       {stats?.paid_orders_count ?? 0} paid orders
                     </span>
                   </div>
-                  <p className="mt-2 max-w-lg text-xs leading-relaxed text-[#A3AEC2]">
+                  <p className="mt-2 max-w-lg text-xs leading-relaxed text-[var(--color-hero-ink-muted)]">
                     Unpaid, cancelled, and refunded orders are excluded automatically by PostgreSQL.
                   </p>
                 </div>
 
                 {/* Live Stock Health Bar */}
-                <div className="mt-6 rounded-[var(--radius-md)] border border-white/12 bg-[#0E131D] p-4">
+                <div className="mt-6 rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] text-[#F4F6FA] uppercase">
+                    <span className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] text-[var(--color-hero-ink)] uppercase">
                       Inventory Health ({totalProd} Products)
                     </span>
-                    <div className="font-mono-tech flex flex-wrap items-center gap-3 text-[10.5px] text-[#A3AEC2]">
+                    <div className="font-mono-tech flex flex-wrap items-center gap-3 text-[10.5px] text-[var(--color-hero-ink-muted)]">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#B8FF2C]" />
+                        <span className="h-2 w-2 rounded-full bg-[var(--color-success)]" />
                         Healthy: {healthyProd}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
@@ -164,12 +163,12 @@ export function DashboardPage() {
                         Low: {lowProd}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#FF4D6D]" />
+                        <span className="h-2 w-2 rounded-full bg-[var(--color-danger)]" />
                         Out: {outProd}
                       </span>
                     </div>
                   </div>
-                  <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-[2px] bg-white/10">
+                  <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-[2px] bg-[var(--color-hero-border)]">
                     {totalProd > 0 && (
                       <>
                         <div
@@ -202,7 +201,7 @@ export function DashboardPage() {
                       <Link
                         key={item.to}
                         to={item.to}
-                        className="group inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/15 bg-[#131A26] px-3 py-1.5 text-xs font-semibold text-[#F4F6FA] transition-colors hover:border-[#B8FF2C] hover:bg-[#B8FF2C] hover:text-[#0B0F17]"
+                        className="group inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] px-3 py-1.5 text-xs font-semibold text-[var(--color-hero-ink)] transition-colors hover:border-[#B8FF2C] hover:bg-[#B8FF2C] hover:text-[#0B0F17]"
                       >
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                         {item.label}

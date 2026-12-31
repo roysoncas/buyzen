@@ -50,6 +50,22 @@
   --color-text-muted: #647084;
   --color-inverse-text: #f4f6fa;
 
+  /* Theme-Aware Architectural Banner / Hero Tokens (Light: Anodized Aluminum Blueprint) */
+  --color-hero-bg: #f8f9f6;
+  --color-hero-grid: rgba(11, 15, 23, 0.05);
+  --color-hero-panel: #ecefe9;
+  --color-hero-card: #ffffff;
+  --color-hero-border: rgba(11, 15, 23, 0.12);
+  --color-hero-ink: #0b0f17;
+  --color-hero-ink-muted: #465164;
+  --color-hero-ink-subtle: #647084;
+  --color-hero-accent-text: #3f6212;
+  --color-hero-accent-soft: rgba(184, 255, 44, 0.30);
+  --color-hero-amber-text: #c2410c;
+  --color-hero-corner: #0b0f17;
+  --color-gaming-bg: #f6efe9;
+  --color-gaming-border: rgba(224, 82, 25, 0.32);
+
   /* Semantic Telemetry */
   --color-success: #3f6212;
   --color-success-bg: rgba(184, 255, 44, 0.34);
@@ -110,6 +126,22 @@
   --color-text-secondary: #a3aec2;
   --color-text-muted: #6c7890;
   --color-inverse-text: #0b0f17;
+
+  /* Theme-Aware Architectural Banner / Hero Tokens (Dark: Obsidian Blueprint) */
+  --color-hero-bg: #0b0f17;
+  --color-hero-grid: rgba(244, 246, 250, 0.05);
+  --color-hero-panel: #0e131d;
+  --color-hero-card: #131a26;
+  --color-hero-border: rgba(244, 246, 250, 0.12);
+  --color-hero-ink: #f4f6fa;
+  --color-hero-ink-muted: #a3aec2;
+  --color-hero-ink-subtle: #6c7890;
+  --color-hero-accent-text: #b8ff2c;
+  --color-hero-accent-soft: rgba(184, 255, 44, 0.11);
+  --color-hero-amber-text: #ff6b2c;
+  --color-hero-corner: #b8ff2c;
+  --color-gaming-bg: #16131a;
+  --color-gaming-border: rgba(255, 107, 44, 0.35);
 
   /* Semantic Telemetry */
   --color-success: #b8ff2c;

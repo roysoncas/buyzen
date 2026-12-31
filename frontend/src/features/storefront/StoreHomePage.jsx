@@ -238,34 +238,34 @@ export function StoreHomePage() {
       <section
         aria-roledescription="carousel"
         aria-label="Featured BUYZEN campaigns"
-        className="buyzen-hero-blueprint buyzen-corners overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] text-[#F4F6FA]"
+        className="buyzen-hero-blueprint buyzen-corners overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-hero-border)] text-[var(--color-hero-ink)]"
       >
         <div className="grid lg:grid-cols-12">
           {/* Left Editorial Column (7 cols) */}
-          <div className="flex flex-col justify-between p-6 sm:p-10 lg:col-span-7 lg:border-r lg:border-white/10 lg:p-12">
+          <div className="flex flex-col justify-between p-6 sm:p-10 lg:col-span-7 lg:border-r lg:border-[var(--color-hero-border)] lg:p-12">
             <div>
               {/* Index Header Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-hero-border)] pb-4">
                 <div className="inline-flex items-center gap-2.5">
                   <span className="font-mono-tech rounded-[var(--radius-sm)] bg-[#B8FF2C] px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] text-[#0B0F17] uppercase">
                     BZ / {padIndex(slideIdx % slides.length)}
                   </span>
-                  <span className="font-mono-tech text-[10.5px] font-semibold tracking-[0.12em] text-[#A3AEC2] uppercase">
+                  <span className="font-mono-tech text-[10.5px] font-semibold tracking-[0.12em] text-[var(--color-hero-ink-muted)] uppercase">
                     {currentSlide.eyebrow}
                   </span>
                 </div>
-                <span className="font-mono-tech inline-flex items-center gap-1.5 text-[10.5px] text-[#B8FF2C] uppercase">
+                <span className="font-mono-tech inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-[var(--color-hero-accent-text)] uppercase">
                   <span className="buyzen-live-dot" aria-hidden="true" />
                   LIVE · INR (₹)
                 </span>
               </div>
 
-              <h1 className="font-display mt-7 text-[2.35rem] font-bold leading-[0.98] tracking-[-0.04em] text-[#F4F6FA] sm:text-[3.4rem] xl:text-[4rem]">
+              <h1 className="font-display mt-7 text-[2.35rem] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--color-hero-ink)] sm:text-[3.4rem] xl:text-[4rem]">
                 {currentSlide.title}
               </h1>
 
               {currentSlide.subtitle && (
-                <p className="mt-5 max-w-xl text-sm leading-relaxed text-[#A3AEC2] sm:text-[15.5px]">
+                <p className="mt-5 max-w-xl text-sm leading-relaxed text-[var(--color-hero-ink-muted)] sm:text-[15.5px]">
                   {currentSlide.subtitle}
                 </p>
               )}
@@ -279,7 +279,7 @@ export function StoreHomePage() {
                 </Link>
                 <Link
                   to="/deals"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-white/22 bg-white/5 px-5 text-sm font-semibold text-[#F4F6FA] transition-colors hover:border-[#FF6B2C] hover:bg-[#FF6B2C]/15 hover:text-[#FF6B2C]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] px-5 text-sm font-semibold text-[var(--color-hero-ink)] transition-colors hover:border-[#FF6B2C] hover:bg-[#FF6B2C]/12 hover:text-[var(--color-hero-amber-text)]"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B2C]" aria-hidden="true" />
                   View Live Deals
@@ -292,18 +292,18 @@ export function StoreHomePage() {
                     type="button"
                     aria-label="Previous slide"
                     onClick={() => setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length)}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/18 bg-white/5 text-[#F4F6FA] transition-colors hover:border-[#B8FF2C] hover:text-[#B8FF2C]"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] text-[var(--color-hero-ink)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-hero-accent-text)]"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  <span className="font-mono-tech px-2 text-[11px] font-semibold text-[#A3AEC2]">
+                  <span className="font-mono-tech px-2 text-[11px] font-semibold text-[var(--color-hero-ink-muted)]">
                     {padIndex(slideIdx % slides.length)} / {padIndex(slides.length - 1)}
                   </span>
                   <button
                     type="button"
                     aria-label="Next slide"
                     onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/18 bg-white/5 text-[#F4F6FA] transition-colors hover:border-[#B8FF2C] hover:text-[#B8FF2C]"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] text-[var(--color-hero-ink)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-hero-accent-text)]"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -311,7 +311,7 @@ export function StoreHomePage() {
                     type="button"
                     aria-label={carouselPaused ? 'Play carousel' : 'Pause carousel'}
                     onClick={() => setCarouselPaused((p) => !p)}
-                    className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/18 bg-white/5 text-[#F4F6FA] transition-colors hover:border-[#B8FF2C] hover:text-[#B8FF2C]"
+                    className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] text-[var(--color-hero-ink)] transition-colors hover:border-[var(--color-brand-primary)] hover:text-[var(--color-hero-accent-text)]"
                   >
                     {carouselPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                   </button>
@@ -320,20 +320,20 @@ export function StoreHomePage() {
             </div>
 
             {/* Bottom Hardware Telemetry Readout */}
-            <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-md)] border border-white/10 bg-white/10 sm:grid-cols-4">
+            <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-border)] sm:grid-cols-4">
               {[
                 { label: 'ACTIVE SKUS', value: loading ? '—' : String(products.length) },
                 { label: 'IN STOCK', value: loading ? '—' : String(inStockCount), lime: true },
                 { label: 'DEPARTMENTS', value: loading ? '—' : padIndex(Math.max(0, categories.length - 1)) },
                 { label: 'CURRENCY', value: 'INR ₹' },
               ].map((stat) => (
-                <div key={stat.label} className="bg-[#0E131D] px-3.5 py-3">
-                  <dt className="font-mono-tech text-[9.5px] font-semibold tracking-[0.1em] text-[#6C7890] uppercase">
+                <div key={stat.label} className="bg-[var(--color-hero-card)] px-3.5 py-3">
+                  <dt className="font-mono-tech text-[9.5px] font-semibold tracking-[0.1em] text-[var(--color-hero-ink-subtle)] uppercase">
                     {stat.label}
                   </dt>
                   <dd
                     className={`font-display tabular-nums mt-1 text-lg font-bold leading-none ${
-                      stat.lime ? 'text-[#B8FF2C]' : 'text-[#F4F6FA]'
+                      stat.lime ? 'text-[var(--color-hero-accent-text)]' : 'text-[var(--color-hero-ink)]'
                     }`}
                   >
                     {stat.value}
@@ -344,9 +344,9 @@ export function StoreHomePage() {
           </div>
 
           {/* Right Asymmetric Hardware Showcase Column (5 cols) */}
-          <div className="flex flex-col justify-between bg-[#0E131D]/75 p-5 sm:p-7 lg:col-span-5">
+          <div className="flex flex-col justify-between bg-[var(--color-hero-panel)] p-5 sm:p-7 lg:col-span-5">
             {currentSlide.imageUrl ? (
-              <div className="group relative flex h-full min-h-[320px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-white/15 bg-[#131A26]">
+              <div className="group relative flex h-full min-h-[320px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)]">
                 <picture className="flex-1">
                   {currentSlide.mobileImageUrl && (
                     <source media="(max-width: 640px)" srcSet={currentSlide.mobileImageUrl} />
@@ -357,13 +357,13 @@ export function StoreHomePage() {
                     className="h-full max-h-[420px] w-full object-cover transition-transform duration-300 ease-[var(--ease-standard)] group-hover:scale-[1.03]"
                   />
                 </picture>
-                <div className="flex items-center justify-between border-t border-white/12 bg-[#0B0F17]/95 px-4 py-3">
-                  <span className="font-mono-tech truncate text-[10.5px] text-[#A3AEC2] uppercase">
+                <div className="flex items-center justify-between border-t border-[var(--color-hero-border)] bg-[var(--color-hero-card)] px-4 py-3">
+                  <span className="font-mono-tech truncate text-[10.5px] text-[var(--color-hero-ink-muted)] uppercase">
                     {currentSlide.altText}
                   </span>
                   <Link
                     to={currentSlide.ctaTo}
-                    className="font-mono-tech inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#B8FF2C] uppercase hover:underline"
+                    className="font-mono-tech inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-[var(--color-hero-accent-text)] uppercase hover:underline"
                   >
                     Open
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -375,13 +375,13 @@ export function StoreHomePage() {
                 {/* Primary Spotlight Hardware Module with Overlapping Callouts */}
                 <Link
                   to={`/product/${heroPrimary.slug}`}
-                  className="group buyzen-corners relative flex flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-white/15 bg-[#131A26] p-4 transition-colors hover:border-[#B8FF2C]/55"
+                  className="group buyzen-corners relative flex flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] p-4 transition-colors hover:border-[var(--color-brand-soft-border)]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[10px] font-semibold tracking-[0.12em] text-[#B8FF2C] uppercase">
+                    <span className="font-mono-tech text-[10px] font-semibold tracking-[0.12em] text-[var(--color-hero-accent-text)] uppercase">
                       FEATURED · {heroPrimary.brands?.name || 'BUYZEN'}
                     </span>
-                    <span className="font-mono-tech rounded-[var(--radius-sm)] border border-white/15 bg-[#0B0F17] px-1.5 py-0.5 text-[9.5px] font-semibold text-[#F4F6FA]">
+                    <span className="font-mono-tech rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-[var(--color-hero-panel)] px-1.5 py-0.5 text-[9.5px] font-semibold text-[var(--color-hero-ink)]">
                       STK {heroPrimary.stock_quantity ?? 0}
                     </span>
                   </div>
@@ -411,14 +411,14 @@ export function StoreHomePage() {
 
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="line-clamp-1 font-display text-base font-bold text-[#F4F6FA]">
+                      <p className="line-clamp-1 font-display text-base font-bold text-[var(--color-hero-ink)]">
                         {heroPrimary.name}
                       </p>
-                      <p className="font-mono-tech mt-0.5 text-[10px] text-[#6C7890] uppercase">
+                      <p className="font-mono-tech mt-0.5 text-[10px] text-[var(--color-hero-ink-subtle)] uppercase">
                         {heroPrimary.categories?.name || 'Electronics'}
                       </p>
                     </div>
-                    <p className="font-display tabular-nums shrink-0 text-xl font-bold text-[#B8FF2C]">
+                    <p className="font-display tabular-nums shrink-0 text-xl font-bold text-[var(--color-hero-accent-text)]">
                       {formatINR(heroPrimary.selling_price)}
                     </p>
                   </div>
@@ -431,7 +431,7 @@ export function StoreHomePage() {
                       <Link
                         key={p.id}
                         to={`/product/${p.slug}`}
-                        className="group flex flex-col justify-between rounded-[var(--radius-md)] border border-white/12 bg-[#131A26] p-3 transition-colors hover:border-[#B8FF2C]/50"
+                        className="group flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] p-3 transition-colors hover:border-[var(--color-brand-soft-border)]"
                       >
                         <div className="flex h-24 items-center justify-center rounded-[var(--radius-sm)] bg-[#E8ECF1] p-2">
                           <img
@@ -441,14 +441,14 @@ export function StoreHomePage() {
                           />
                         </div>
                         <div className="mt-2.5">
-                          <p className="font-mono-tech flex items-center justify-between text-[9.5px] tracking-[0.08em] text-[#6C7890] uppercase">
+                          <p className="font-mono-tech flex items-center justify-between text-[9.5px] tracking-[0.08em] text-[var(--color-hero-ink-subtle)] uppercase">
                             <span className="truncate">{p.brands?.name || 'BUYZEN'}</span>
                             <span>{padIndex(idx + 1)}</span>
                           </p>
-                          <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#F4F6FA]">
+                          <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[var(--color-hero-ink)]">
                             {p.name}
                           </p>
-                          <p className="font-mono-tech mt-1 text-xs font-bold text-[#B8FF2C]">
+                          <p className="font-mono-tech mt-1 text-xs font-bold text-[var(--color-hero-accent-text)]">
                             {formatINR(p.selling_price)}
                           </p>
                         </div>
@@ -458,9 +458,9 @@ export function StoreHomePage() {
                 )}
               </div>
             ) : (
-              <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-white/15 bg-[#131A26] p-8 text-center">
-                <Cpu className="mb-3 h-8 w-8 text-[#6C7890]" strokeWidth={1.25} />
-                <p className="font-mono-tech text-xs text-[#A3AEC2] uppercase">
+              <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-hero-border)] bg-[var(--color-hero-card)] p-8 text-center">
+                <Cpu className="mb-3 h-8 w-8 text-[var(--color-hero-ink-subtle)]" strokeWidth={1.25} />
+                <p className="font-mono-tech text-xs text-[var(--color-hero-ink-muted)] uppercase">
                   Awaiting Live Catalogue Items
                 </p>
               </div>
@@ -581,20 +581,20 @@ export function StoreHomePage() {
       <section aria-label="Curated collections" className="grid gap-4 lg:grid-cols-12">
         <Link
           to="/category/computers"
-          className="buyzen-hero-blueprint group relative flex min-h-[240px] flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] p-7 text-[#F4F6FA] transition-colors hover:border-[#B8FF2C]/55 lg:col-span-6"
+          className="buyzen-hero-blueprint buyzen-corners group relative flex min-h-[240px] flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-hero-border)] p-7 text-[var(--color-hero-ink)] transition-colors hover:border-[var(--color-brand-soft-border)] lg:col-span-6"
         >
           <div>
-            <p className="font-mono-tech text-[10.5px] font-semibold tracking-[0.14em] text-[#B8FF2C] uppercase">
+            <p className="font-mono-tech text-[10.5px] font-semibold tracking-[0.14em] text-[var(--color-hero-accent-text)] uppercase">
               COL / 01 · WORK &amp; CREATE
             </p>
             <h3 className="font-display mt-3 max-w-md text-2xl font-bold leading-tight sm:text-3xl">
               OLED Laptops, Motherboards &amp; 4K Displays
             </h3>
-            <p className="mt-2 max-w-sm text-sm text-[#A3AEC2]">
+            <p className="mt-2 max-w-sm text-sm text-[var(--color-hero-ink-muted)]">
               Color-accurate ProArt monitors, workstation laptops, and precision peripherals for creators and engineers.
             </p>
           </div>
-          <span className="font-mono-tech mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#B8FF2C] uppercase">
+          <span className="font-mono-tech mt-6 inline-flex items-center gap-2 text-xs font-bold text-[var(--color-hero-accent-text)] uppercase">
             Explore Department
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
           </span>
@@ -623,20 +623,20 @@ export function StoreHomePage() {
 
         <Link
           to="/category/gaming"
-          className="group relative flex min-h-[240px] flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-[#FF6B2C]/35 bg-[#16131A] p-6 text-[#F4F6FA] transition-colors hover:border-[#FF6B2C] lg:col-span-3"
+          className="group relative flex min-h-[240px] flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-gaming-border)] bg-[var(--color-gaming-bg)] p-6 text-[var(--color-hero-ink)] transition-colors hover:border-[#FF6B2C] lg:col-span-3"
         >
           <div>
-            <p className="font-mono-tech text-[10px] font-semibold tracking-[0.14em] text-[#FF6B2C] uppercase">
+            <p className="font-mono-tech text-[10px] font-semibold tracking-[0.14em] text-[var(--color-hero-amber-text)] uppercase">
               COL / 03 · PLAY &amp; AUDIO
             </p>
-            <h3 className="font-display mt-3 text-xl font-bold leading-snug text-[#F4F6FA]">
+            <h3 className="font-display mt-3 text-xl font-bold leading-snug text-[var(--color-hero-ink)]">
               Gaming Rigs, Peripherals &amp; ANC Audio
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#A3AEC2]">
+            <p className="mt-2 text-xs leading-relaxed text-[var(--color-hero-ink-muted)]">
               Low-latency Logitech mice, controllers, Wi-Fi 6 routers &amp; wireless audio.
             </p>
           </div>
-          <span className="font-mono-tech mt-6 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#FF6B2C] uppercase">
+          <span className="font-mono-tech mt-6 inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-hero-amber-text)] uppercase">
             Shop Gaming
             <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </span>
