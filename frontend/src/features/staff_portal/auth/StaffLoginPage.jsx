@@ -3,7 +3,7 @@ import { AlertTriangle, Briefcase, ClipboardCheck, Lock, Mail, ShieldCheck, Spar
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
-import { Field, Input } from '../../../components/ui/FormFields'
+import { Field, Input, PasswordInput } from '../../../components/ui/FormFields'
 import { formatSupabaseError, getAppUrl, isSupabaseConfigured, supabase } from '../../../lib/supabaseClient'
 import { useAuth } from '../../auth/AuthContext'
 
@@ -131,9 +131,8 @@ export function StaffLoginPage() {
 
             {mode === 'signin' && (
               <Field label="Password" htmlFor="stf-password" required>
-                <Input
+                <PasswordInput
                   id="stf-password"
-                  type="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

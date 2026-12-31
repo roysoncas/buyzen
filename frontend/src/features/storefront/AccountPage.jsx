@@ -19,7 +19,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { EmptyState, Skeleton } from '../../components/ui/FeedbackStates'
-import { Checkbox, Field, Input, Select } from '../../components/ui/FormFields'
+import { Checkbox, Field, Input, PasswordInput, Select } from '../../components/ui/FormFields'
 import { useToast } from '../../hooks/useToast'
 import { formatDate, formatDateTime, formatINR } from '../../lib/formatters'
 import { useI18n } from '../../lib/i18n'
@@ -320,9 +320,8 @@ export function AccountPage({ defaultTab = 'profile' }) {
             <h2 className="mb-4 text-base font-bold">Account Security</h2>
             <form onSubmit={handleChangePassword} className="space-y-4">
               <Field label="New Password" htmlFor="acc-new-pass" required>
-                <Input
+                <PasswordInput
                   id="acc-new-pass"
-                  type="password"
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}

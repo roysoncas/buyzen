@@ -1,4 +1,5 @@
-import { Search } from 'lucide-react'
+import { useState } from 'react'
+import { Eye, EyeOff, Search } from 'lucide-react'
 
 const baseControl =
   'w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-all duration-150 hover:border-[var(--color-border-strong)] focus:border-[var(--color-brand-primary)] focus:ring-4 focus:ring-[var(--color-brand-soft)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
@@ -28,6 +29,35 @@ export function Field({ label, htmlFor, required = false, hint, error, children 
 
 export function Input({ className = '', ...props }) {
   return <input className={`min-h-10 ${baseControl} ${className}`} {...props} />
+}
+
+export function PasswordInput({ className = '', disabled = false, ...props }) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="relative">
+      <input
+        {...props}
+        type={visible ? 'text' : 'password'}
+        disabled={disabled}
+        className={`min-h-10 pr-11 ${baseControl} ${className}`}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        disabled={disabled}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        title={visible ? 'Hide password' : 'Show password'}
+        className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {visible ? (
+          <EyeOff className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Eye className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+    </div>
+  )
 }
 
 export function Textarea({ className = '', rows = 3, ...props }) {

@@ -3,7 +3,7 @@ import { KeyRound, Lock, Mail, UserPlus } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { Field, Input } from '../../components/ui/FormFields'
+import { Field, Input, PasswordInput } from '../../components/ui/FormFields'
 import { useToast } from '../../hooks/useToast'
 import { formatSupabaseError, getAppUrl, supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
@@ -210,29 +210,54 @@ export function CustomerAuthPage({ initialMode = 'signin' }) {
             <Field
               label={mode === 'reset' ? 'New Password' : 'Password'}
               htmlFor="cust-pass"
+              hint={
+                mode === 'signup' || mode === 'reset'
+                  ? password.length === 0
+                    ? 'Use at least 6 characters (mix letters & numbers for better security).'
+                    : password.length < 6
+                      ? `${6 - password.length} more character${6 - password.length === 1 ? '' : 's'} required.`
+                      : 'Password length looks good.'
+                  : undefined
+              }
               required
             >
-              <Input
+              <PasswordInput
                 id="cust-pass"
-                type="password"
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
+                aria-invalid={Boolean(
+                  (mode === 'signup' || mode === 'reset') && password.length > 0 && password.length < 6,
+                )}
                 required
               />
             </Field>
           )}
 
           {(mode === 'signup' || mode === 'reset') && (
-            <Field label="Confirm Password" htmlFor="cust-pass-confirm" required>
-              <Input
+            <Field
+              label="Confirm Password"
+              htmlFor="cust-pass-confirm"
+              error={
+                confirmPassword.length > 0 && password !== confirmPassword
+                  ? 'Passwords do not match.'
+                  : undefined
+              }
+              hint={
+                confirmPassword.length > 0 && password === confirmPassword
+                  ? 'Passwords match.'
+                  : undefined
+              }
+              required
+            >
+              <PasswordInput
                 id="cust-pass-confirm"
-                type="password"
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
+                aria-invalid={Boolean(confirmPassword.length > 0 && password !== confirmPassword)}
                 required
               />
             </Field>

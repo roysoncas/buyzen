@@ -4,7 +4,7 @@ import { AlertTriangle, Boxes, Database, Lock, ShieldCheck, Sparkles } from 'luc
 import { isSupabaseConfigured } from '../../lib/supabaseClient'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { Field, Input } from '../../components/ui/FormFields'
+import { Field, Input, PasswordInput } from '../../components/ui/FormFields'
 import { useAuth } from './AuthContext'
 
 export function LoginPage() {
@@ -138,9 +138,8 @@ export function LoginPage() {
             </Field>
 
             <Field label="Password" htmlFor="admin-password" required>
-              <Input
+              <PasswordInput
                 id="admin-password"
-                type="password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
