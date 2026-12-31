@@ -39,8 +39,16 @@
   --color-sidebar: #f6f7f4;
   --color-utility-bar: #0b0f17;
 
-  --color-border: rgba(11, 15, 23, 0.11);
-  --color-border-strong: rgba(11, 15, 23, 0.24);
+  --color-border: #e2e5df;
+  --color-border-strong: rgba(17, 20, 18, 0.24);
+  --color-border-hover: #111412;
+  --color-pill-hover: #eceee9;
+  --color-btn-secondary-hover: #eff1ec;
+  --color-cta-invert-bg: #111412;
+  --color-cta-invert-ink: #c4f82a;
+  --color-cart-hover: #ceff3b;
+  --color-search-focus-ring: #111412;
+  --color-search-focus-halo: rgba(196, 248, 42, 0.45);
   --color-hairline-grid: rgba(11, 15, 23, 0.05);
   --color-specular: rgba(255, 255, 255, 0.9);
   --color-spotlight: rgba(184, 255, 44, 0.14);
@@ -87,12 +95,13 @@
   --shadow-card-hover: 0 12px 28px -14px rgba(11, 15, 23, 0.18);
   --shadow-drawer: 0 24px 64px -12px rgba(11, 15, 23, 0.3);
 
-  /* Restraint-Based GPU Motion (Zero Bounce) */
-  --duration-fast: 160ms;
-  --duration-normal: 260ms;
-  --duration-slow: 420ms;
-  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Restraint-Based GPU Motion (Zero Bounce, 180–220ms) */
+  --duration-fast: 180ms;
+  --duration-micro: 200ms;
+  --duration-normal: 220ms;
+  --duration-slow: 360ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme='dark'] {
@@ -118,6 +127,14 @@
 
   --color-border: rgba(244, 246, 250, 0.10);
   --color-border-strong: rgba(244, 246, 250, 0.22);
+  --color-border-hover: #b8ff2c;
+  --color-pill-hover: rgba(244, 246, 250, 0.09);
+  --color-btn-secondary-hover: #1b2434;
+  --color-cta-invert-bg: #111412;
+  --color-cta-invert-ink: #c4f82a;
+  --color-cart-hover: #ceff3b;
+  --color-search-focus-ring: #b8ff2c;
+  --color-search-focus-halo: rgba(184, 255, 44, 0.26);
   --color-hairline-grid: rgba(244, 246, 250, 0.045);
   --color-specular: rgba(244, 246, 250, 0.06);
   --color-spotlight: rgba(184, 255, 44, 0.06);

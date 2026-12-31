@@ -14,6 +14,7 @@ import {
   PackageCheck,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   ShieldCheck,
   Smartphone,
@@ -46,7 +47,7 @@ const CAT_ICONS = {
 
 export function StoreHomePage() {
   const { language } = useI18n()
-  const { recentIds } = useStore()
+  const { recentIds, addToCart } = useStore()
   const toast = useToast()
 
   const [categories, setCategories] = useState([])
@@ -274,14 +275,14 @@ export function StoreHomePage() {
                 <Link to={currentSlide.ctaTo}>
                   <Button variant="primary" size="lg">
                     {currentSlide.ctaLabel}
-                    <ArrowRight className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                    <ArrowRight className="buyzen-mi-arrow h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
                   </Button>
                 </Link>
                 <Link
                   to="/deals"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] px-5 text-sm font-semibold text-[var(--color-hero-ink)] transition-colors hover:border-[#FF6B2C] hover:bg-[#FF6B2C]/12 hover:text-[var(--color-hero-amber-text)]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] px-5 text-sm font-semibold text-[var(--color-hero-ink)] transition-[transform,background-color,border-color,color] duration-200 ease-[var(--ease-standard)] hover:border-[var(--color-border-hover)] hover:bg-[var(--color-btn-secondary-hover)] active:scale-[0.98]"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B2C]" aria-hidden="true" />
+                  <span className="buyzen-live-dot buyzen-live-dot-amber" aria-hidden="true" />
                   View Live Deals
                 </Link>
               </div>
@@ -372,32 +373,29 @@ export function StoreHomePage() {
               </div>
             ) : heroPrimary ? (
               <div className="flex h-full flex-col gap-3.5">
-                {/* Primary Spotlight Hardware Module with Overlapping Callouts */}
+                {/* Primary Spotlight Hardware Module with Overlapping Callouts & Quick Add */}
                 <Link
                   to={`/product/${heroPrimary.slug}`}
-                  className="group buyzen-corners relative flex flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] p-4 transition-colors hover:border-[var(--color-brand-soft-border)]"
+                  className="buyzen-mi-card buyzen-corners group relative flex flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border bg-[var(--color-hero-card)] p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono-tech text-[10px] font-semibold tracking-[0.12em] text-[var(--color-hero-accent-text)] uppercase">
                       FEATURED · {heroPrimary.brands?.name || 'BUYZEN'}
                     </span>
-                    <span className="font-mono-tech rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-[var(--color-hero-panel)] px-1.5 py-0.5 text-[9.5px] font-semibold text-[var(--color-hero-ink)]">
+                    <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-hero-border)] bg-[var(--color-hero-panel)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--color-hero-ink)]">
+                      <span className="buyzen-live-dot" aria-hidden="true" />
                       STK {heroPrimary.stock_quantity ?? 0}
                     </span>
                   </div>
 
-                  <div className="relative my-3 flex h-48 items-center justify-center rounded-[var(--radius-sm)] bg-[#E8ECF1] p-4 sm:h-52">
+                  <div className="relative my-3 flex h-48 items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-[#E8ECF1] p-4 sm:h-52">
                     <img
                       src={getPrimaryImage(heroPrimary)}
                       alt={heroPrimary.name}
-                      className="max-h-full max-w-full object-contain mix-blend-multiply transition-transform duration-300 ease-[var(--ease-standard)] group-hover:scale-[1.05]"
+                      className="buyzen-mi-card-img max-h-full max-w-full object-contain mix-blend-multiply"
                     />
-                    {/* Overlapping Hardware Spec Callout Tag */}
-                    <div className="font-mono-tech absolute bottom-2 left-2 rounded-[var(--radius-sm)] border border-white/15 bg-[#0B0F17]/92 px-2.5 py-1 text-[10px] text-[#F4F6FA] transition-transform duration-200 ease-[var(--ease-standard)] group-hover:-translate-y-0.5">
-                      {heroPrimary.sku ? `SKU: ${heroPrimary.sku}` : heroPrimary.categories?.name || 'VERIFIED'}
-                    </div>
                     {Number(heroPrimary.mrp) > Number(heroPrimary.selling_price) && (
-                      <div className="font-mono-tech absolute top-2 right-2 rounded-[var(--radius-sm)] bg-[#FF6B2C] px-2 py-0.5 text-[10px] font-bold text-[#0B0F17] uppercase">
+                      <div className="font-mono-tech pointer-events-none absolute top-2 right-2 rounded-[var(--radius-sm)] bg-[#FF6B2C] px-2 py-0.5 text-[10px] font-bold text-[#111412] uppercase">
                         −
                         {Math.round(
                           ((Number(heroPrimary.mrp) - Number(heroPrimary.selling_price)) /
@@ -407,6 +405,32 @@ export function StoreHomePage() {
                         %
                       </div>
                     )}
+                    {/* Translucent Hover Spec & Quick-Add Strip */}
+                    <div className="buyzen-mi-spec-tray absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 border-t border-white/15 bg-[#111412]/90 px-3 py-2 backdrop-blur-md">
+                      <span className="font-mono-tech truncate text-[9.5px] text-[#E6EAF0]">
+                        {[
+                          heroPrimary.sku,
+                          heroPrimary.categories?.name,
+                          heroPrimary.warranty_info,
+                        ]
+                          .filter(Boolean)
+                          .slice(0, 3)
+                          .join(' • ')}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={(heroPrimary.stock_quantity ?? 0) <= 0}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          addToCart(heroPrimary)
+                        }}
+                        className="inline-flex h-6.5 shrink-0 cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] bg-[#C4F82A] px-2.5 text-[10.5px] font-bold text-[#111412] transition-colors hover:bg-[#CEFF3B] disabled:opacity-50"
+                      >
+                        <Plus className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+                        Quick Add
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex items-end justify-between gap-3">
@@ -431,14 +455,29 @@ export function StoreHomePage() {
                       <Link
                         key={p.id}
                         to={`/product/${p.slug}`}
-                        className="group flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--color-hero-border)] bg-[var(--color-hero-card)] p-3 transition-colors hover:border-[var(--color-brand-soft-border)]"
+                        className="buyzen-mi-card group flex flex-col justify-between rounded-[var(--radius-md)] border bg-[var(--color-hero-card)] p-3"
                       >
-                        <div className="flex h-24 items-center justify-center rounded-[var(--radius-sm)] bg-[#E8ECF1] p-2">
+                        <div className="relative flex h-24 items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-[#E8ECF1] p-2">
                           <img
                             src={getPrimaryImage(p)}
                             alt={p.name}
-                            className="max-h-full max-w-full object-contain mix-blend-multiply transition-transform duration-200 ease-[var(--ease-standard)] group-hover:scale-[1.06]"
+                            className="buyzen-mi-card-img max-h-full max-w-full object-contain mix-blend-multiply"
                           />
+                          <div className="buyzen-mi-spec-tray absolute inset-x-0 bottom-0 flex items-center justify-center border-t border-white/15 bg-[#111412]/88 px-2 py-1 backdrop-blur-sm">
+                            <button
+                              type="button"
+                              disabled={(p.stock_quantity ?? 0) <= 0}
+                              onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                addToCart(p)
+                              }}
+                              className="inline-flex h-5.5 w-full cursor-pointer items-center justify-center gap-1 rounded-[3px] bg-[#C4F82A] text-[10px] font-bold text-[#111412] hover:bg-[#CEFF3B]"
+                            >
+                              <Plus className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden="true" />
+                              Quick Add
+                            </button>
+                          </div>
                         </div>
                         <div className="mt-2.5">
                           <p className="font-mono-tech flex items-center justify-between text-[9.5px] tracking-[0.08em] text-[var(--color-hero-ink-subtle)] uppercase">
@@ -531,15 +570,21 @@ export function StoreHomePage() {
                 <Link
                   key={cat.id}
                   to={`/category/${encodeURIComponent(cat.slug)}`}
-                  className="buyzen-titanium-surface group relative flex w-[164px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-[var(--color-brand-soft-border)] lg:w-auto"
+                  className="buyzen-titanium-surface buyzen-mi-dept group relative flex w-[164px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border p-4 lg:w-auto"
                 >
+                  {/* Top-edge acid-lime highlight bar on hover */}
+                  <span
+                    aria-hidden="true"
+                    className="buyzen-mi-dept-bar absolute inset-x-0 top-0 h-[2.5px] bg-[var(--color-signal-lime)]"
+                  />
+
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-mono-tech text-[10px] font-semibold text-[var(--color-text-muted)]">
+                    <span className="buyzen-mi-dept-idx font-display text-lg font-bold leading-none text-[var(--color-text-primary)] tabular-nums">
                       {padIndex(idx)}
                     </span>
                     <ArrowUpRight
-                      className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--color-brand-primary)]"
-                      strokeWidth={1.5}
+                      className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-transform duration-200 ease-[var(--ease-standard)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--color-text-primary)]"
+                      strokeWidth={1.6}
                       aria-hidden="true"
                     />
                   </div>
@@ -549,12 +594,12 @@ export function StoreHomePage() {
                       <img
                         src={cat.image_url}
                         alt=""
-                        className="h-10 w-10 rounded-[var(--radius-sm)] object-cover"
+                        className="buyzen-mi-dept-icon h-10 w-10 rounded-[var(--radius-sm)] object-cover"
                       />
                     ) : (
                       <Icon
-                        className="h-7 w-7 text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-brand-primary)]"
-                        strokeWidth={1.35}
+                        className="buyzen-mi-dept-icon h-7 w-7 text-[var(--color-text-primary)]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                     )}
@@ -563,11 +608,6 @@ export function StoreHomePage() {
                   <span className="text-[13px] font-semibold leading-tight text-[var(--color-text-primary)]">
                     {language === 'hi' && cat.name_hi ? cat.name_hi : cat.name}
                   </span>
-
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-[var(--color-signal-lime)] transition-transform duration-200 ease-[var(--ease-standard)] group-hover:scale-x-100"
-                  />
                 </Link>
               )
             })}

@@ -326,7 +326,7 @@ export function StoreLayout() {
                 end={link.end}
                 className={({ isActive }) =>
                   [
-                    'group relative inline-flex h-[68px] items-center px-3 text-[13px] font-semibold tracking-[-0.01em] transition-colors',
+                    'buyzen-mi-nav relative inline-flex h-[68px] items-center px-3 text-[13px] font-semibold tracking-[-0.01em] transition-colors',
                     isActive
                       ? 'text-[var(--color-text-primary)]'
                       : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
@@ -346,9 +346,10 @@ export function StoreLayout() {
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`absolute inset-x-2 bottom-0 h-[2px] origin-left transition-transform duration-200 ease-[var(--ease-standard)] ${
-                        link.accent ? 'bg-[var(--color-signal-amber)]' : 'bg-[var(--color-signal-lime)]'
-                      } ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`}
+                      data-active={isActive ? 'true' : 'false'}
+                      className={`buyzen-mi-nav-line absolute inset-x-2 bottom-0 h-[2px] ${
+                        link.accent ? 'bg-[var(--color-signal-amber)]' : 'bg-[var(--color-border-hover)]'
+                      }`}
                     />
                   </>
                 )}
@@ -379,7 +380,7 @@ export function StoreLayout() {
                 aria-label="Search products"
                 aria-expanded={showDropdown}
                 aria-autocomplete="list"
-                className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] pr-14 pl-9.5 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-colors focus:border-[var(--color-brand-primary)] focus:outline-none"
+                className="buyzen-mi-search h-10 w-full rounded-[var(--radius-md)] border bg-[var(--color-surface-inset)] pr-14 pl-9.5 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
               />
               {searchQuery ? (
                 <button
@@ -516,11 +517,11 @@ export function StoreLayout() {
             <Link
               to="/compare"
               aria-label={`Compare products, ${compareIds.length} selected`}
-              className="relative hidden h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border border-transparent text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)] sm:inline-flex"
+              className="buyzen-mi-icon-pill relative hidden h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] sm:inline-flex"
             >
               <GitCompareArrows className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
               {compareIds.length > 0 && (
-                <span className="font-mono-tech absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-[3px] bg-[var(--color-text-primary)] px-1 text-[9.5px] font-bold text-[var(--color-inverse-text)]">
+                <span className="font-mono-tech absolute -top-0.5 -right-0.5 z-10 flex h-4 min-w-4 items-center justify-center rounded-[3px] bg-[var(--color-text-primary)] px-1 text-[9.5px] font-bold text-[var(--color-inverse-text)]">
                   {compareIds.length}
                 </span>
               )}
@@ -529,11 +530,11 @@ export function StoreLayout() {
             <Link
               to="/wishlist"
               aria-label={`Wishlist, ${wishlistIds.length} items`}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border border-transparent text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]"
+              className="buyzen-mi-icon-pill relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
             >
               <Heart className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
               {wishlistIds.length > 0 && (
-                <span className="font-mono-tech absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-[3px] bg-[var(--color-signal-amber)] px-1 text-[9.5px] font-bold text-[#0b0f17]">
+                <span className="font-mono-tech absolute -top-0.5 -right-0.5 z-10 flex h-4 min-w-4 items-center justify-center rounded-[3px] bg-[var(--color-signal-amber)] px-1 text-[9.5px] font-bold text-[#0b0f17]">
                   {wishlistIds.length}
                 </span>
               )}
@@ -542,7 +543,7 @@ export function StoreLayout() {
             <Link
               to={user ? '/account' : '/login'}
               aria-label={user ? 'My account' : 'Sign in'}
-              className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-transparent px-2.5 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]"
+              className="buyzen-mi-icon-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
             >
               <User className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
               <span className="hidden xl:inline">{user ? 'Account' : 'Sign In'}</span>
@@ -552,11 +553,11 @@ export function StoreLayout() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label={`Open shopping cart, ${cartCount} items`}
-              className="relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-signal-lime)] px-3.5 text-xs font-bold text-[#0b0f17] transition-transform duration-150 ease-[var(--ease-standard)] hover:bg-[var(--color-signal-lime-hover)] active:scale-[0.97]"
+              className="buyzen-mi-cart relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-signal-lime)] bg-[var(--color-signal-lime)] px-3.5 text-xs font-bold text-[#111412] transition-[transform,background-color,border-color] duration-200 ease-[var(--ease-standard)] active:scale-[0.98]"
             >
               <ShoppingCart className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               <span className="hidden tracking-[-0.01em] sm:inline">Cart</span>
-              <span className="font-mono-tech flex h-5 min-w-5 items-center justify-center rounded-[3px] bg-[#0b0f17] px-1.5 text-[10.5px] font-bold text-[#b8ff2c]">
+              <span className="buyzen-mi-cart-badge font-mono-tech flex h-5 min-w-5 items-center justify-center rounded-[3px] bg-[#111412] px-1.5 text-[10.5px] font-bold text-[#c4f82a]">
                 {cartCount}
               </span>
             </button>

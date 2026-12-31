@@ -380,3 +380,181 @@
 .buyzen-live-dot-danger::after {
   background-color: var(--color-danger);
 }
+
+/* ============================================================================
+   5. PURPOSEFUL HOVER & MICRO-INTERACTION SYSTEM
+      GPU-only (transform, opacity, border-color), 200ms cubic-bezier(0.22,1,0.36,1)
+      Wrapped in @media (hover: hover) so touch devices stay crisp.
+   ============================================================================ */
+.buyzen-mi-card {
+  border-color: var(--color-border);
+  transition:
+    transform var(--duration-micro) var(--ease-standard),
+    border-color var(--duration-micro) var(--ease-standard),
+    opacity var(--duration-micro) var(--ease-standard);
+  will-change: transform;
+}
+
+.buyzen-mi-card-img {
+  transition: transform 220ms var(--ease-standard);
+  will-change: transform;
+}
+
+.buyzen-mi-spec-tray {
+  transform: translate3d(0, 100%, 0);
+  opacity: 0;
+  transition:
+    transform 210ms var(--ease-standard),
+    opacity 180ms var(--ease-standard);
+  will-change: transform, opacity;
+}
+
+.buyzen-mi-card:focus-within .buyzen-mi-spec-tray {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+.buyzen-mi-nav-line {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--duration-micro) var(--ease-standard);
+  will-change: transform;
+}
+
+.buyzen-mi-nav-line[data-active='true'] {
+  transform: scaleX(1);
+}
+
+.buyzen-mi-icon-pill {
+  position: relative;
+}
+
+.buyzen-mi-icon-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--color-pill-hover);
+  opacity: 0;
+  transform: scale(0.86);
+  transition:
+    opacity 180ms var(--ease-standard),
+    transform 200ms var(--ease-standard);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.buyzen-mi-icon-pill > * {
+  position: relative;
+  z-index: 1;
+}
+
+.buyzen-mi-search {
+  border-color: var(--color-border-strong);
+  transition: border-color 180ms var(--ease-standard);
+}
+
+.buyzen-mi-search:focus {
+  border-color: var(--color-search-focus-ring);
+  box-shadow: 0 0 0 3px var(--color-search-focus-halo);
+  outline: none;
+}
+
+.buyzen-mi-arrow {
+  transition: transform var(--duration-micro) var(--ease-standard);
+  will-change: transform;
+}
+
+.buyzen-mi-cart-badge {
+  transition: transform var(--duration-micro) var(--ease-standard);
+  will-change: transform;
+}
+
+.buyzen-mi-dept {
+  border-color: var(--color-border);
+  transition:
+    transform var(--duration-micro) var(--ease-standard),
+    border-color var(--duration-micro) var(--ease-standard);
+  will-change: transform;
+}
+
+.buyzen-mi-dept-bar {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--ease-standard);
+  will-change: transform;
+}
+
+.buyzen-mi-dept-idx {
+  opacity: 0.48;
+  transition:
+    opacity var(--duration-micro) var(--ease-standard),
+    transform var(--duration-micro) var(--ease-standard);
+}
+
+.buyzen-mi-dept-icon {
+  transition: transform 200ms var(--ease-standard);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .buyzen-mi-card:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .buyzen-mi-card:hover .buyzen-mi-card-img {
+    transform: scale(1.05);
+  }
+
+  .buyzen-mi-card:hover .buyzen-mi-spec-tray {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+
+  .buyzen-mi-nav:hover .buyzen-mi-nav-line {
+    transform: scaleX(1);
+  }
+
+  .buyzen-mi-icon-pill:hover::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .buyzen-mi-search:hover {
+    border-color: var(--color-border-hover);
+  }
+
+  .buyzen-mi-btn:hover .buyzen-mi-arrow {
+    transform: translate3d(4px, 0, 0);
+  }
+
+  .buyzen-mi-cart:hover {
+    background-color: var(--color-cart-hover);
+    border-color: var(--color-cart-hover);
+  }
+
+  .buyzen-mi-cart:hover .buyzen-mi-cart-badge {
+    transform: translate3d(2px, 0, 0) scale(1.05);
+  }
+
+  .buyzen-mi-dept:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .buyzen-mi-dept:hover .buyzen-mi-dept-bar {
+    transform: scaleX(1);
+  }
+
+  .buyzen-mi-dept:hover .buyzen-mi-dept-idx {
+    opacity: 1;
+    color: var(--color-text-primary);
+  }
+
+  .buyzen-mi-dept:hover .buyzen-mi-dept-icon {
+    transform: scale(1.08);
+  }
+}

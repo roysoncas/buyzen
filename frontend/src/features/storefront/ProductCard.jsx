@@ -1,43 +1,42 @@
-import { Cpu, GitCompareArrows, Heart, ShoppingCart, Star } from 'lucide-react'
+import { Cpu, GitCompareArrows, Heart, Plus, ShoppingCart, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatINR } from '../../lib/formatters'
 import { getPrimaryImage, useStore } from './StoreContext'
 
 /**
- * Extracts up to 3 authentic spec callouts from a product record for the hover overlay.
+ * Extracts up to 3 authentic spec callouts from a product record for the hover reveal strip.
  * Never invents fake specs — reads real DB specifications, warranty, category, or SKU.
  */
-function extractHardwareSpecs(product) {
-  const chips = []
+function extractHardwareSpecLine(product) {
+  const parts = []
   const raw = product?.specifications
 
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    for (const [k, v] of Object.entries(raw)) {
+    for (const [, v] of Object.entries(raw)) {
       if (v === null || v === undefined || String(v).trim() === '') continue
-      chips.push({ key: String(k).slice(0, 14), val: String(v).slice(0, 22) })
-      if (chips.length >= 3) break
+      parts.push(String(v).trim().slice(0, 18))
+      if (parts.length >= 3) break
     }
   } else if (Array.isArray(raw)) {
     for (const entry of raw) {
-      const k = entry?.label || entry?.key || entry?.name
       const v = entry?.value || entry?.val
-      if (!k || v === undefined || String(v).trim() === '') continue
-      chips.push({ key: String(k).slice(0, 14), val: String(v).slice(0, 22) })
-      if (chips.length >= 3) break
+      if (v === undefined || String(v).trim() === '') continue
+      parts.push(String(v).trim().slice(0, 18))
+      if (parts.length >= 3) break
     }
   }
 
-  if (chips.length < 2 && product?.categories?.name) {
-    chips.push({ key: 'DEPT', val: product.categories.name.slice(0, 20) })
+  if (parts.length < 2 && product?.categories?.name) {
+    parts.push(product.categories.name.slice(0, 18))
   }
-  if (chips.length < 3 && product?.warranty_info) {
-    chips.push({ key: 'WARRANTY', val: String(product.warranty_info).slice(0, 20) })
+  if (parts.length < 3 && product?.warranty_info) {
+    parts.push(String(product.warranty_info).slice(0, 18))
   }
-  if (chips.length < 3 && product?.sku) {
-    chips.push({ key: 'SKU', val: String(product.sku).slice(0, 18) })
+  if (parts.length < 3 && product?.sku) {
+    parts.push(String(product.sku).slice(0, 14))
   }
 
-  return chips.slice(0, 3)
+  return parts.slice(0, 3).join(' • ')
 }
 
 export function ProductCard({ product }) {
@@ -53,10 +52,10 @@ export function ProductCard({ product }) {
     ? Math.round(((Number(product.mrp) - Number(product.selling_price)) / Number(product.mrp)) * 100)
     : 0
   const reviewSummary = product.reviewSummary
-  const specCallouts = extractHardwareSpecs(product)
+  const specLine = extractHardwareSpecLine(product)
 
   return (
-    <article className="buyzen-titanium-surface group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] transition-[transform,border-color,box-shadow] duration-200 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-[var(--color-brand-soft-border)] hover:shadow-[var(--shadow-card-hover)] focus-within:border-[var(--color-brand-soft-border)]">
+    <article className="buyzen-titanium-surface buyzen-mi-card group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border">
       {/* Hairline top accent rule on hover */}
       <span
         aria-hidden="true"
@@ -76,7 +75,7 @@ export function ProductCard({ product }) {
               src={imgUrl}
               alt={product.name}
               loading="lazy"
-              className="max-h-full max-w-full object-contain mix-blend-multiply transition-transform duration-300 ease-[var(--ease-standard)] group-hover:scale-[1.045]"
+              className="buyzen-mi-card-img max-h-full max-w-full object-contain mix-blend-multiply"
             />
           ) : (
             <div className="flex flex-col items-center gap-1.5 text-slate-500">
@@ -89,63 +88,85 @@ export function ProductCard({ product }) {
         {/* Top-Left Deal / SKU Stamp */}
         <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-col items-start gap-1">
           {hasRealDiscount && discountPct > 0 ? (
-            <span className="font-mono-tech rounded-[var(--radius-sm)] bg-[var(--color-signal-amber)] px-2 py-0.5 text-[10.5px] font-bold tracking-[0.04em] text-[#0b0f17] uppercase">
+            <span className="font-mono-tech rounded-[var(--radius-sm)] bg-[var(--color-signal-amber)] px-2 py-0.5 text-[10.5px] font-bold tracking-[0.04em] text-[#111412] uppercase">
               −{discountPct}% OFF
             </span>
           ) : product.sku ? (
-            <span className="font-mono-tech rounded-[var(--radius-sm)] border border-black/15 bg-white/85 px-1.5 py-0.5 text-[9.5px] font-semibold tracking-[0.05em] text-[#0b0f17] uppercase">
+            <span className="font-mono-tech rounded-[var(--radius-sm)] border border-black/15 bg-white/85 px-1.5 py-0.5 text-[9.5px] font-semibold tracking-[0.05em] text-[#111412] uppercase">
               {String(product.sku).slice(0, 12)}
             </span>
           ) : null}
         </div>
 
-        {/* Top-Right Quick Hardware Actions */}
-        <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={() => toggleWishlist(product.id)}
-            aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-            aria-pressed={isWishlisted}
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors ${
-              isWishlisted
-                ? 'border-[#ff6b2c] bg-[#ff6b2c] text-[#0b0f17]'
-                : 'border-black/12 bg-white/90 text-[#0b0f17]/75 hover:border-[#0b0f17] hover:text-[#0b0f17]'
-            }`}
-          >
-            <Heart className={`h-3.5 w-3.5 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => toggleCompare(product.id)}
-            aria-label={isCompared ? `Remove ${product.name} from compare` : `Compare ${product.name}`}
-            aria-pressed={isCompared}
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors ${
-              isCompared
-                ? 'border-[#0b0f17] bg-[#b8ff2c] text-[#0b0f17]'
-                : 'border-black/12 bg-white/90 text-[#0b0f17]/75 hover:border-[#0b0f17] hover:text-[#0b0f17]'
-            }`}
-          >
-            <GitCompareArrows className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          </button>
+        {/* Top-Right Quick Corner Stock Badge (with pulsing acid-lime dot) */}
+        <div className="pointer-events-none absolute top-2.5 right-2.5">
+          <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-black/12 bg-white/92 px-2 py-0.5 text-[10px] font-bold tracking-[0.04em] text-[#111412] uppercase">
+            <span
+              aria-hidden="true"
+              className={`buyzen-live-dot ${
+                outOfStock
+                  ? 'buyzen-live-dot-danger'
+                  : lowStock
+                    ? 'buyzen-live-dot-amber'
+                    : ''
+              }`}
+            />
+            {outOfStock ? 'OUT' : `STK ${stockQty}`}
+          </span>
         </div>
 
-        {/* Overlapping Hardware Spec Callout Tray (GPU translate3d on hover/focus) */}
-        {specCallouts.length > 0 && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full border-t border-white/15 bg-[#0b0f17]/92 px-3 py-2 backdrop-blur-sm transition-transform duration-200 ease-[var(--ease-standard)] group-hover:translate-y-0 group-focus-within:translate-y-0"
-          >
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {specCallouts.map((spec) => (
-                <span key={`${spec.key}-${spec.val}`} className="font-mono-tech flex items-baseline gap-1 text-[9.5px] leading-tight">
-                  <span className="text-[#6c7890] uppercase">{spec.key}:</span>
-                  <span className="font-semibold text-[#f4f6fa]">{spec.val}</span>
-                </span>
-              ))}
-            </div>
+        {/* Translucent Hover Spec & Quick-Action Reveal Strip (GPU translate3d) */}
+        <div className="buyzen-mi-spec-tray absolute inset-x-0 bottom-0 flex flex-col gap-2 border-t border-white/15 bg-[#111412]/88 px-3 py-2.5 backdrop-blur-md">
+          {specLine && (
+            <p className="font-mono-tech truncate text-[9.5px] font-medium tracking-[0.03em] text-[#E6EAF0]">
+              {specLine}
+            </p>
+          )}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={outOfStock}
+              onClick={() => addToCart(product)}
+              className={[
+                'inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] text-[11px] font-bold tracking-[-0.01em] transition-[transform,background-color] duration-180 active:scale-[0.98]',
+                outOfStock
+                  ? 'cursor-not-allowed bg-white/15 text-white/50'
+                  : 'bg-[#C4F82A] text-[#111412] hover:bg-[#CEFF3B]',
+              ].join(' ')}
+            >
+              <Plus className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+              {outOfStock ? 'Unavailable' : 'Quick Add'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleCompare(product.id)}
+              aria-label={isCompared ? `Remove ${product.name} from compare` : `Compare ${product.name}`}
+              aria-pressed={isCompared}
+              className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors ${
+                isCompared
+                  ? 'border-[#C4F82A] bg-[#C4F82A] text-[#111412]'
+                  : 'border-white/20 bg-white/10 text-[#F4F6FA] hover:border-[#C4F82A] hover:text-[#C4F82A]'
+              }`}
+            >
+              <GitCompareArrows className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleWishlist(product.id)}
+              aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+              aria-pressed={isWishlisted}
+              className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors ${
+                isWishlisted
+                  ? 'border-[#FF6B2C] bg-[#FF6B2C] text-[#111412]'
+                  : 'border-white/20 bg-white/10 text-[#F4F6FA] hover:border-[#FF6B2C] hover:text-[#FF6B2C]'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.75} aria-hidden="true" />
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
       {/* Product Data Sheet */}
@@ -155,7 +176,7 @@ export function ProductCard({ product }) {
           {product.brands?.slug ? (
             <Link
               to={`/brand/${product.brands.slug}`}
-              className="font-mono-tech truncate text-[10.5px] font-semibold tracking-[0.1em] text-[var(--color-text-secondary)] uppercase transition-colors hover:text-[var(--color-brand-primary)]"
+              className="font-mono-tech truncate text-[10.5px] font-semibold tracking-[0.1em] text-[var(--color-text-secondary)] uppercase transition-colors hover:text-[var(--color-text-primary)]"
             >
               {product.brands.name}
             </Link>
@@ -165,22 +186,13 @@ export function ProductCard({ product }) {
             </span>
           )}
 
-          <span className="font-mono-tech inline-flex shrink-0 items-center gap-1.5 text-[10px] font-semibold tracking-[0.04em] uppercase">
+          <span className="font-mono-tech inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold tracking-[0.04em] uppercase">
             {outOfStock ? (
-              <>
-                <span className="buyzen-live-dot buyzen-live-dot-danger" aria-hidden="true" />
-                <span className="text-[var(--color-danger)]">OUT</span>
-              </>
+              <span className="text-[var(--color-danger)]">Out of stock</span>
             ) : lowStock ? (
-              <>
-                <span className="buyzen-live-dot buyzen-live-dot-amber" aria-hidden="true" />
-                <span className="text-[var(--color-warning)]">LOW · {stockQty}</span>
-              </>
+              <span className="text-[var(--color-warning)]">Low · {stockQty}</span>
             ) : (
-              <>
-                <span className="buyzen-live-dot" aria-hidden="true" />
-                <span className="text-[var(--color-success)]">STK · {stockQty}</span>
-              </>
+              <span className="text-[var(--color-success)]">In stock</span>
             )}
           </span>
         </div>
@@ -200,48 +212,46 @@ export function ProductCard({ product }) {
               <Star className="h-3 w-3 fill-current" aria-hidden="true" />
               {reviewSummary.average}
             </span>
-            <span className="text-[var(--color-text-muted)]">
-              ({reviewSummary.count})
-            </span>
+            <span className="text-[var(--color-text-muted)]">({reviewSummary.count})</span>
           </div>
         )}
 
         {/* Pricing + CTA Footer */}
         <div className="mt-auto pt-3.5">
           <div className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-3.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-display tabular-nums text-[19px] font-bold leading-none tracking-tight text-[var(--color-text-primary)]">
-                {formatINR(product.selling_price)}
-              </span>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="font-display tabular-nums text-[19px] font-bold leading-none tracking-tight text-[var(--color-text-primary)]">
+                  {formatINR(product.selling_price)}
+                </span>
+                {hasRealDiscount && (
+                  <span className="font-mono-tech text-[11px] text-[var(--color-text-muted)] line-through">
+                    {formatINR(product.mrp)}
+                  </span>
+                )}
+              </div>
               {hasRealDiscount && (
-                <span className="font-mono-tech text-[11px] text-[var(--color-text-muted)] line-through">
-                  {formatINR(product.mrp)}
+                <span className="font-mono-tech text-[10px] font-semibold text-[var(--color-signal-amber)] uppercase">
+                  Save {formatINR(Number(product.mrp) - Number(product.selling_price))}
                 </span>
               )}
             </div>
-            {hasRealDiscount && (
-              <span className="font-mono-tech text-[10px] font-semibold text-[var(--color-signal-amber)] uppercase">
-                Save {formatINR(Number(product.mrp) - Number(product.selling_price))}
-              </span>
-            )}
-          </div>
 
-          <button
-            type="button"
-            disabled={outOfStock}
-            onClick={() => addToCart(product)}
-            className={[
-              'inline-flex min-h-9.5 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border text-xs font-bold tracking-[0.01em]',
-              'transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-standard)] active:scale-[0.985]',
-              outOfStock
-                ? 'cursor-not-allowed border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]'
-                : 'border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] text-[var(--color-text-primary)] hover:border-[var(--color-signal-lime)] hover:bg-[var(--color-signal-lime)] hover:text-[#0b0f17]',
-            ].join(' ')}
-          >
-            <ShoppingCart className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            {outOfStock ? 'Out of Stock' : 'Add to Cart'}
-          </button>
+            <button
+              type="button"
+              disabled={outOfStock}
+              onClick={() => addToCart(product)}
+              className={[
+                'inline-flex min-h-9.5 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border text-xs font-bold tracking-[0.01em]',
+                'transition-[transform,background-color,border-color,color] duration-200 ease-[var(--ease-standard)] active:scale-[0.98]',
+                outOfStock
+                  ? 'cursor-not-allowed border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]'
+                  : 'border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] text-[var(--color-text-primary)] hover:border-[#111412] hover:bg-[#111412] hover:text-[#C4F82A]',
+              ].join(' ')}
+            >
+              <ShoppingCart className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              {outOfStock ? 'Out of Stock' : 'Add to Cart'}
+            </button>
           </div>
         </div>
       </div>
