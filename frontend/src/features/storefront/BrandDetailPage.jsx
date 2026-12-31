@@ -92,16 +92,16 @@ export function BrandDetailPage() {
           <Card className="flex flex-col justify-between gap-4 p-6 md:flex-row md:items-center">
             <div className="flex items-center gap-4">
               {brand.logo_url ? (
-                <div className="flex h-16 w-24 items-center justify-center rounded-2xl bg-white p-2 shadow-xs">
-                  <img src={brand.logo_url} alt={brand.name} className="max-h-full max-w-full object-contain" />
+                <div className="flex h-16 w-24 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-studio-bay)] p-2">
+                  <img src={brand.logo_url} alt={brand.name} className="max-h-full max-w-full object-contain mix-blend-multiply" />
                 </div>
               ) : (
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-brand-soft)] text-xl font-extrabold text-[var(--color-brand-primary)]">
+                <div className="font-display flex h-14 w-14 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-brand-soft-border)] bg-[var(--color-brand-soft)] text-xl font-bold text-[var(--color-brand-primary)]">
                   {brand.name.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{brand.name}</h1>
+                <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{brand.name}</h1>
                 {brand.description && (
                   <p className="mt-1 max-w-2xl text-sm text-[var(--color-text-secondary)]">
                     {brand.description}

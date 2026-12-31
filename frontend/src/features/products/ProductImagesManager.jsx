@@ -191,11 +191,11 @@ export function ProductImagesManager({ product, variants = [], canWrite = false,
         <div className="grid gap-4 sm:grid-cols-2">
           {images.map((img) => (
             <Card key={img.id} className="overflow-hidden">
-              <div className="relative flex h-40 items-center justify-center bg-white p-3">
+              <div className="relative flex h-40 items-center justify-center bg-[var(--color-studio-bay)] p-3">
                 <img
                   src={img.public_url}
                   alt={img.alt_text || product.name}
-                  className="max-h-full max-w-full object-contain"
+                  className="max-h-full max-w-full object-contain mix-blend-multiply"
                 />
                 {img.is_primary && (
                   <Badge tone="brand" className="absolute top-2 left-2">

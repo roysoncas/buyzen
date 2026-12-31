@@ -42,33 +42,33 @@ export function LoginPage() {
       <div aria-hidden="true" className="buyzen-aurora-orb buyzen-aurora-orb-1" />
       <div aria-hidden="true" className="buyzen-aurora-orb buyzen-aurora-orb-2" />
 
-      <div className="buyzen-page-enter grid w-full max-w-4xl overflow-hidden rounded-[28px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-drawer)] backdrop-blur-xl lg:grid-cols-12">
-        {/* Left Luminous Showcase Panel */}
-        <div className="buyzen-bento-hero hidden flex-col justify-between p-9 text-white lg:col-span-6 lg:flex">
+      <div className="buyzen-page-enter grid w-full max-w-4xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)] lg:grid-cols-12">
+        {/* Left Architectural Showcase Panel */}
+        <div className="buyzen-hero-blueprint buyzen-corners hidden flex-col justify-between border-r border-white/10 p-9 text-[#F4F6FA] lg:col-span-6 lg:flex">
           <div>
-            <div className="inline-flex rounded-2xl bg-white px-3.5 py-2 shadow-md">
+            <div className="inline-flex rounded-[var(--radius-sm)] bg-white px-3 py-1.5">
               <img
                 src="/brand/buyzen-logo.png"
                 alt="BUYZEN — Shop Smarter. Live Better."
-                className="h-8 w-auto object-contain"
+                className="h-7 w-auto object-contain"
               />
             </div>
-            <div className="mt-8 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-sky-200 uppercase">
+            <div className="font-mono-tech mt-8 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[#B8FF2C] px-2.5 py-1 text-[10.5px] font-bold tracking-[0.08em] text-[#0B0F17] uppercase">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               Commerce Control OS
             </div>
-            <h1 className="buyzen-gradient-text mt-4 text-3xl font-extrabold leading-tight">
+            <h1 className="font-display mt-4 text-3xl font-bold leading-tight text-[#F4F6FA]">
               Precision Admin for Multi-Brand Electronics
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            <p className="mt-3 text-sm leading-relaxed text-[#A3AEC2]">
               Manage catalogue, studio imagery, normalized variants, atomic stock ledgers, and
-              role-enforced operations in one spatial console.
+              role-enforced operations in one architectural console.
             </p>
           </div>
 
           <div className="buyzen-stagger space-y-2.5">
             {[
-              { icon: ShieldCheck, text: 'PostgreSQL Row Level Security across 27 tables' },
+              { icon: ShieldCheck, text: 'PostgreSQL Row Level Security across all tables' },
               { icon: Boxes, text: 'Atomic negative-stock-safe inventory adjustments' },
               { icon: Database, text: 'Real-time Supabase Auth, Storage & Audit logs' },
             ].map((item) => {
@@ -76,9 +76,9 @@ export function LoginPage() {
               return (
                 <div
                   key={item.text}
-                  className="flex items-center gap-3 rounded-2xl border border-white/12 bg-white/8 px-3.5 py-2.5 text-xs font-medium text-sky-100 backdrop-blur-sm"
+                  className="flex items-center gap-3 rounded-[var(--radius-md)] border border-white/12 bg-[#131A26] px-3.5 py-2.5 text-xs font-medium text-[#F4F6FA]"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                  <Icon className="h-4 w-4 shrink-0 text-[#B8FF2C]" strokeWidth={1.75} aria-hidden="true" />
                   <span>{item.text}</span>
                 </div>
               )
@@ -89,14 +89,14 @@ export function LoginPage() {
         {/* Right Sign-In Form */}
         <div className="flex flex-col justify-center p-6 sm:p-9 lg:col-span-6">
           <div className="mb-6 flex flex-col items-start">
-            <div className="mb-4 rounded-2xl border border-[var(--color-border)] bg-white px-3.5 py-2 shadow-xs lg:hidden">
+            <div className="mb-4 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 py-1.5 lg:hidden">
               <img
                 src="/brand/buyzen-logo.png"
                 alt="BUYZEN"
-                className="h-7 w-auto object-contain"
+                className="h-6 w-auto object-contain"
               />
             </div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)]">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
               Admin Sign In
             </h2>
             <p className="mt-1 text-sm text-[var(--color-text-secondary)]">

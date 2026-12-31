@@ -78,15 +78,15 @@ export function DealsPage() {
 
   return (
     <div className="mx-auto max-w-[var(--container-max)] space-y-10 px-4 py-8 sm:px-6">
-      <div className="rounded-3xl bg-gradient-to-r from-[#071326] via-[#0f2b5c] to-[#1d4ed8] p-7 text-white shadow-lg sm:p-9">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold tracking-wider uppercase">
-          <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+      <div className="buyzen-hero-blueprint buyzen-corners rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] p-7 text-[#F4F6FA] sm:p-10">
+        <div className="font-mono-tech inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[#FF6B2C] px-2.5 py-1 text-[10.5px] font-bold tracking-[0.08em] text-[#0B0F17] uppercase">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           Verified Deals &amp; Store Coupons
         </div>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="font-display mt-4 text-3xl font-bold tracking-tight text-[#F4F6FA] sm:text-4xl">
           Current Offers on BUYZEN
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-200">
+        <p className="mt-2 max-w-2xl text-sm text-[#A3AEC2]">
           Every discount shown here is calculated strictly from real database MRP vs. Selling Price,
           and every coupon is validated server-side at checkout.
         </p>
@@ -109,14 +109,14 @@ export function DealsPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {coupons.map((c) => (
-              <Card key={c.id} className="flex flex-col justify-between border-dashed p-5">
+              <Card key={c.id} className="flex flex-col justify-between border-dashed border-[var(--color-signal-amber)]/55 p-5">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-base font-extrabold text-[var(--color-brand-primary)]">
-                      <Tag className="h-4 w-4" />
+                    <span className="font-mono-tech inline-flex items-center gap-1.5 text-base font-bold text-[var(--color-text-primary)]">
+                      <Tag className="h-4 w-4 text-[var(--color-signal-amber)]" />
                       {c.code}
                     </span>
-                    <Badge tone="brand">
+                    <Badge tone="amber">
                       {c.discount_type === 'percentage'
                         ? `${c.discount_value}% OFF`
                         : `${formatINR(c.discount_value)} OFF`}

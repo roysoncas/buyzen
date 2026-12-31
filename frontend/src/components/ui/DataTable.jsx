@@ -43,7 +43,7 @@ export function DataTable({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 text-[10.5px] font-bold tracking-[0.08em] text-[var(--color-text-muted)] uppercase">
+            <tr className="font-mono-tech border-b border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] text-[10px] font-semibold tracking-[0.1em] text-[var(--color-text-muted)] uppercase">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -54,11 +54,11 @@ export function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="buyzen-stagger divide-y divide-[var(--color-border)]/70">
+          <tbody className="buyzen-stagger divide-y divide-[var(--color-border)]">
             {rows.map((row, idx) => (
               <tr
                 key={row[keyField] ?? idx}
-                className="transition-all duration-150 hover:bg-[var(--color-brand-soft)]/55"
+                className="transition-colors duration-150 hover:bg-[var(--color-brand-soft)]"
               >
                 {columns.map((col) => (
                   <td

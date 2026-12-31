@@ -418,7 +418,7 @@ export function ProductsPage() {
               <img
                 src={primaryImg}
                 alt={row.name}
-                className="h-11 w-11 shrink-0 rounded-lg border border-[var(--color-border)] bg-white object-contain p-1"
+                className="h-11 w-11 shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-studio-bay)] object-contain p-1 mix-blend-multiply"
               />
             ) : (
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--color-surface-subtle)] text-[10px] font-bold text-[var(--color-text-muted)]">

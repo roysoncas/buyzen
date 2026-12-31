@@ -188,7 +188,7 @@ export function StaffProductsPage() {
         return (
           <div className="flex items-center gap-3">
             {img ? (
-              <img src={img} alt="" className="h-10 w-10 rounded-lg bg-white object-contain p-1" />
+              <img src={img} alt="" className="h-10 w-10 rounded-[var(--radius-sm)] bg-[var(--color-studio-bay)] object-contain p-1 mix-blend-multiply" />
             ) : (
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-surface-subtle)] text-[10px]">
                 NO IMG

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Eye, EyeOff, Search } from 'lucide-react'
 
 const baseControl =
-  'w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-all duration-150 hover:border-[var(--color-border-strong)] focus:border-[var(--color-brand-primary)] focus:ring-4 focus:ring-[var(--color-brand-soft)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
+  'w-full rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] px-3.5 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-colors duration-150 hover:border-[var(--color-text-secondary)] focus:border-[var(--color-brand-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
 
 export function Field({ label, htmlFor, required = false, hint, error, children }) {
   return (
@@ -137,7 +137,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', ariaLa
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="min-h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] pr-3.5 pl-10 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-all duration-150 hover:border-[var(--color-border-strong)] focus:border-[var(--color-brand-primary)] focus:ring-4 focus:ring-[var(--color-brand-soft)] focus:outline-none"
+        className="min-h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] pr-3.5 pl-10 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-colors duration-150 hover:border-[var(--color-text-secondary)] focus:border-[var(--color-brand-primary)] focus:outline-none"
       />
     </div>
   )

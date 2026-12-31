@@ -72,19 +72,19 @@ export function ComparePage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70">
-                  <th className="w-44 p-4 text-xs font-bold tracking-wider text-[var(--color-text-muted)] uppercase">
+                <tr className="border-b border-[var(--color-border-strong)] bg-[var(--color-surface-inset)]">
+                  <th className="font-mono-tech w-44 p-4 text-[10.5px] font-semibold tracking-[0.1em] text-[var(--color-text-muted)] uppercase">
                     Attribute
                   </th>
                   {products.map((p) => (
                     <th key={p.id} className="p-4 align-top">
                       <div className="flex flex-col items-start gap-2">
-                        <div className="flex h-28 w-28 items-center justify-center rounded-xl bg-white p-2">
+                        <div className="flex h-28 w-28 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-studio-bay)] p-2">
                           {getPrimaryImage(p) ? (
                             <img
                               src={getPrimaryImage(p)}
                               alt={p.name}
-                              className="max-h-full max-w-full object-contain"
+                              className="max-h-full max-w-full object-contain mix-blend-multiply"
                             />
                           ) : null}
                         </div>

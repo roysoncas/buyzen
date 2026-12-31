@@ -215,7 +215,7 @@ export function CategoriesPage() {
             <img
               src={row.image_url}
               alt={row.name}
-              className="h-8 w-8 rounded-lg border border-[var(--color-border)] bg-white object-contain p-0.5"
+              className="h-8 w-8 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-studio-bay)] object-contain p-0.5 mix-blend-multiply"
             />
           )}
           <div>
@@ -405,7 +405,7 @@ export function CategoriesPage() {
                 <img
                   src={form.image_url}
                   alt="Category preview"
-                  className="h-12 w-12 rounded-lg border border-[var(--color-border)] bg-white object-contain p-1"
+                  className="h-12 w-12 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-studio-bay)] object-contain p-1 mix-blend-multiply"
                 />
               )}
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--color-border)]/50">

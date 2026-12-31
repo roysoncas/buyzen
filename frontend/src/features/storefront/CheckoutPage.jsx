@@ -496,8 +496,8 @@ export function CheckoutPage() {
 
               {preview?.coupon_message && (
                 <p
-                  className={`text-xs font-semibold ${
-                    preview.coupon_valid ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
+                  className={`font-mono-tech text-[11px] font-semibold ${
+                    preview.coupon_valid ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'
                   }`}
                 >
                   {preview.coupon_message}
@@ -579,7 +579,7 @@ export function CheckoutPage() {
             </div>
 
             {Number(preview?.discount_total || 0) > 0 && (
-              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+              <div className="flex justify-between text-[var(--color-success)]">
                 <dt>Coupon Discount</dt>
                 <dd className="tabular-nums font-bold">-{formatINR(preview.discount_total)}</dd>
               </div>

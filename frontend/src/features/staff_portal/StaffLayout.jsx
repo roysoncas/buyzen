@@ -170,9 +170,9 @@ export function StaffLayout() {
       <div aria-hidden="true" className="buyzen-aurora-orb buyzen-aurora-orb-1" />
       <div aria-hidden="true" className="buyzen-aurora-orb buyzen-aurora-orb-2" />
 
-      <aside className="sticky top-3.5 m-3.5 hidden h-[calc(100vh-1.75rem)] w-68 shrink-0 flex-col rounded-[26px] border border-[var(--color-border)] bg-[var(--color-sidebar)] shadow-[var(--shadow-card)] backdrop-blur-xl lg:flex">
-        <div className="flex h-[70px] items-center justify-between border-b border-[var(--color-border)] px-4">
-          <Link to="/staff" className="inline-flex items-center rounded-2xl bg-white px-2.5 py-1.5 shadow-xs">
+      <aside className="sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-68 shrink-0 flex-col rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-sidebar)] shadow-[var(--shadow-card)] lg:flex">
+        <div className="flex h-[68px] items-center justify-between border-b border-[var(--color-border)] px-4">
+          <Link to="/staff" className="inline-flex items-center rounded-[var(--radius-sm)] bg-white px-2.5 py-1 ring-1 ring-black/10">
             <img src="/brand/buyzen-logo.png" alt="BUYZEN" className="h-7 w-auto object-contain" />
           </Link>
           <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-soft-border)] bg-[var(--color-brand-soft)] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[var(--color-brand-primary)] uppercase">
@@ -211,9 +211,9 @@ export function StaffLayout() {
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Staff menu">
           <div className="buyzen-backdrop-enter fixed inset-0 bg-slate-950/45 backdrop-blur-xs" onClick={() => setSidebarOpen(false)} />
-          <aside className="buyzen-drawer-enter fixed inset-y-3 left-3 flex w-72 max-w-[86vw] flex-col rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)]">
+          <aside className="buyzen-drawer-enter fixed inset-y-0 left-0 flex w-72 max-w-[86vw] flex-col border-r border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)]">
             <div className="flex h-16 items-center justify-between border-b border-[var(--color-border)] px-4">
-              <div className="rounded-xl bg-white px-2.5 py-1 shadow-xs">
+              <div className="rounded-[var(--radius-sm)] bg-white px-2.5 py-1">
                 <img src="/brand/buyzen-logo.png" alt="BUYZEN" className="h-7 w-auto" />
               </div>
               <button

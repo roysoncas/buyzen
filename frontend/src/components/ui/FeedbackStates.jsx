@@ -5,16 +5,16 @@ export function Skeleton({ className = 'h-4 w-full' }) {
   return (
     <div
       aria-hidden="true"
-      className={`buyzen-shimmer rounded-xl ${className}`}
+      className={`buyzen-shimmer rounded-[var(--radius-md)] ${className}`}
     />
   )
 }
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
           {title}
         </h1>
         {subtitle && (
@@ -30,11 +30,11 @@ export function PageHeader({ title, subtitle, actions }) {
 
 export function EmptyState({ title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-subtle)]/50 px-6 py-10 text-center">
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-brand-soft)] text-[var(--color-brand-primary)]">
-        <Inbox className="h-5 w-5" aria-hidden="true" />
+    <div className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] px-6 py-10 text-center">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-brand-soft-border)] bg-[var(--color-brand-soft)] text-[var(--color-brand-primary)]">
+        <Inbox className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
       </div>
-      <h3 className="text-sm font-bold text-[var(--color-text-primary)]">{title}</h3>
+      <h3 className="font-display text-sm font-bold text-[var(--color-text-primary)]">{title}</h3>
       <p className="mt-1 max-w-md text-xs leading-relaxed text-[var(--color-text-secondary)]">
         {description}
       </p>
@@ -47,7 +47,7 @@ export function ErrorState({ title = 'Unable to load data', description, onRetry
   return (
     <div
       role="alert"
-      className="flex flex-col gap-3 rounded-2xl border border-[rgba(225,29,72,0.25)] bg-[var(--color-danger-bg)] p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] p-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-start gap-2.5">
         <AlertCircle

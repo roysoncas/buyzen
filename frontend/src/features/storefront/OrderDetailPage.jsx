@@ -400,7 +400,7 @@ export function OrderDetailPage() {
                     <dd className="tabular-nums font-semibold">{formatINR(order.subtotal)}</dd>
                   </div>
                   {Number(order.discount_total) > 0 && (
-                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                    <div className="flex justify-between text-[var(--color-success)]">
                       <dt>
                         Coupon Discount
                         {order.coupon_code_snapshot ? ` (${order.coupon_code_snapshot})` : ''}

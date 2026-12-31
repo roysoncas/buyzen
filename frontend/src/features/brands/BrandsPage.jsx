@@ -177,7 +177,7 @@ export function BrandsPage() {
             <img
               src={row.logo_url}
               alt={row.name}
-              className="h-9 w-9 rounded-lg border border-[var(--color-border)] bg-white object-contain p-1"
+              className="h-9 w-9 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-studio-bay)] object-contain p-1 mix-blend-multiply"
             />
           ) : (
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-surface-subtle)] text-xs font-bold text-[var(--color-text-secondary)]">
@@ -331,7 +331,7 @@ export function BrandsPage() {
                 <img
                   src={form.logo_url}
                   alt="Brand logo preview"
-                  className="h-12 w-12 rounded-lg border border-[var(--color-border)] bg-white object-contain p-1"
+                  className="h-12 w-12 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-studio-bay)] object-contain p-1 mix-blend-multiply"
                 />
               )}
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--color-border)]/50">

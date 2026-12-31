@@ -195,11 +195,11 @@ export function AdminLayout() {
       <div aria-hidden="true" className="buyzen-aurora-orb buyzen-aurora-orb-2" />
 
       {/* Desktop Floating Glass Dock Sidebar */}
-      <aside className="sticky top-3.5 m-3.5 hidden h-[calc(100vh-1.75rem)] w-68 shrink-0 flex-col rounded-[26px] border border-[var(--color-border)] bg-[var(--color-sidebar)] shadow-[var(--shadow-card)] backdrop-blur-xl lg:flex">
-        <div className="flex h-[70px] items-center justify-between border-b border-[var(--color-border)] px-4">
+      <aside className="sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-68 shrink-0 flex-col rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-sidebar)] shadow-[var(--shadow-card)] lg:flex">
+        <div className="flex h-[68px] items-center justify-between border-b border-[var(--color-border)] px-4">
           <Link
             to="/admin"
-            className="inline-flex items-center rounded-2xl bg-white px-2.5 py-1.5 shadow-xs transition-transform duration-200 hover:scale-[1.02]"
+            className="inline-flex items-center rounded-[var(--radius-sm)] bg-white px-2.5 py-1 ring-1 ring-black/10"
           >
             <img
               src="/brand/buyzen-logo.png"
@@ -249,9 +249,9 @@ export function AdminLayout() {
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="buyzen-drawer-enter fixed inset-y-3 left-3 flex w-72 max-w-[86vw] flex-col rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)]">
+          <aside className="buyzen-drawer-enter fixed inset-y-0 left-0 flex w-72 max-w-[86vw] flex-col border-r border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)]">
             <div className="flex h-16 items-center justify-between border-b border-[var(--color-border)] px-4">
-              <div className="rounded-xl bg-white px-2.5 py-1 shadow-xs">
+              <div className="rounded-[var(--radius-sm)] bg-white px-2.5 py-1">
                 <img src="/brand/buyzen-logo.png" alt="BUYZEN" className="h-7 w-auto" />
               </div>
               <button

@@ -339,17 +339,17 @@ export function ShopPage() {
       {mobileFiltersOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Product filters">
           <div
-            className="buyzen-backdrop-enter fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
+            className="buyzen-backdrop-enter fixed inset-0 bg-black/65 backdrop-blur-xs"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="buyzen-modal-enter fixed inset-x-3 bottom-3 max-h-[85vh] overflow-y-auto rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-solid)] p-5 shadow-2xl">
+          <div className="buyzen-modal-enter fixed inset-x-3 bottom-3 max-h-[85vh] overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] p-5 shadow-[var(--shadow-drawer)]">
             <div className="mb-4 flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-              <h2 className="text-base font-bold">Filter Products</h2>
+              <h2 className="font-display text-base font-bold">Filter Products</h2>
               <button
                 type="button"
                 aria-label="Close filters"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl hover:bg-[var(--color-surface-subtle)]"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] hover:border-[var(--color-brand-primary)]"
               >
                 <X className="h-5 w-5" />
               </button>

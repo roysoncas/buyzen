@@ -107,12 +107,12 @@ export function CartPage() {
                 <Card key={item.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                   <Link
                     to={`/product/${product.slug}`}
-                    className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-white p-2"
+                    className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-studio-bay)] p-2"
                   >
                     {thumb ? (
-                      <img src={thumb} alt={product.name} className="max-h-full max-w-full object-contain" />
+                      <img src={thumb} alt={product.name} className="max-h-full max-w-full object-contain mix-blend-multiply" />
                     ) : (
-                      <span className="text-xs text-slate-400">IMG</span>
+                      <span className="font-mono-tech text-[10px] text-slate-500">NO IMG</span>
                     )}
                   </Link>
 

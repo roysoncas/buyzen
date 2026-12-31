@@ -332,7 +332,7 @@ export function ProductDetailPage() {
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Left Image Gallery with Lightbox Zoom & Arrow Controls */}
         <div className="space-y-3 lg:col-span-6">
-          <Card spotlight={false} className="group relative flex aspect-square items-center justify-center bg-white p-8">
+          <Card spotlight={false} className="buyzen-corners group relative flex aspect-square items-center justify-center bg-[var(--color-studio-bay)] p-8">
             {activeImg ? (
               <>
                 <button
@@ -344,16 +344,16 @@ export function ProductDetailPage() {
                   <img
                     src={activeImg}
                     alt={images[activeImgIdx]?.alt_text || product.name}
-                    className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="max-h-full max-w-full object-contain mix-blend-multiply transition-transform duration-300 ease-[var(--ease-standard)] group-hover:scale-[1.03]"
                   />
                 </button>
-                <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-80">
-                  <ZoomIn className="h-3.5 w-3.5" />
-                  Click to zoom
+                <span className="font-mono-tech pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/15 bg-[#0b0f17]/90 px-2.5 py-1 text-[10px] font-semibold tracking-[0.06em] text-[#f4f6fa] uppercase">
+                  <ZoomIn className="h-3.5 w-3.5 text-[#b8ff2c]" />
+                  Zoom
                 </span>
               </>
             ) : (
-              <span className="text-sm text-slate-400">No product image</span>
+              <span className="font-mono-tech text-xs text-slate-500 uppercase">No product image</span>
             )}
 
             {images.length > 1 && (
@@ -362,7 +362,7 @@ export function ProductDetailPage() {
                   type="button"
                   aria-label="Previous image"
                   onClick={() => setActiveImgIdx((prev) => (prev - 1 + images.length) % images.length)}
-                  className="absolute top-1/2 left-3 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-700 shadow-sm hover:bg-white"
+                  className="absolute top-1/2 left-3 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-black/15 bg-white/90 text-[#0b0f17] transition-colors hover:border-[#0b0f17] hover:bg-[#b8ff2c]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -370,7 +370,7 @@ export function ProductDetailPage() {
                   type="button"
                   aria-label="Next image"
                   onClick={() => setActiveImgIdx((prev) => (prev + 1) % images.length)}
-                  className="absolute top-1/2 right-3 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-700 shadow-sm hover:bg-white"
+                  className="absolute top-1/2 right-3 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-black/15 bg-white/90 text-[#0b0f17] transition-colors hover:border-[#0b0f17] hover:bg-[#b8ff2c]"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -386,16 +386,16 @@ export function ProductDetailPage() {
                   type="button"
                   onClick={() => setActiveImgIdx(idx)}
                   aria-label={`View image ${idx + 1}`}
-                  className={`h-18 w-18 cursor-pointer overflow-hidden rounded-xl border-2 bg-white p-1.5 transition-all ${
+                  className={`h-18 w-18 cursor-pointer overflow-hidden rounded-[var(--radius-sm)] border-2 bg-[var(--color-studio-bay)] p-1.5 transition-colors ${
                     activeImgIdx === idx
-                      ? 'border-[var(--color-brand-primary)] shadow-sm'
+                      ? 'border-[var(--color-signal-lime)]'
                       : 'border-[var(--color-border)] opacity-75 hover:opacity-100'
                   }`}
                 >
                   <img
                     src={img.public_url}
                     alt={img.alt_text || product.name}
-                    className="h-full w-full object-contain"
+                    className="h-full w-full object-contain mix-blend-multiply"
                   />
                 </button>
               ))}
@@ -703,25 +703,25 @@ export function ProductDetailPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Zoomed product image"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
           onClick={() => setZoomOpen(false)}
         >
           <div
-            className="relative flex max-h-[90vh] max-w-4xl flex-col items-center rounded-3xl bg-white p-6 shadow-2xl"
+            className="relative flex max-h-[90vh] max-w-4xl flex-col items-center rounded-[var(--radius-lg)] border border-white/15 bg-[var(--color-studio-bay)] p-6 shadow-[var(--shadow-drawer)]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               aria-label="Close zoom modal"
               onClick={() => setZoomOpen(false)}
-              className="absolute top-3 right-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+              className="absolute top-3 right-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-black/15 bg-white text-[#0b0f17] hover:bg-[#b8ff2c]"
             >
               <X className="h-5 w-5" />
             </button>
             <img
               src={activeImg}
               alt={product.name}
-              className="max-h-[75vh] max-w-full object-contain"
+              className="max-h-[75vh] max-w-full object-contain mix-blend-multiply"
             />
             {images.length > 1 && (
               <div className="mt-4 flex items-center gap-3">
