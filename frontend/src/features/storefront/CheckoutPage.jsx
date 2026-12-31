@@ -189,12 +189,20 @@ export function CheckoutPage() {
           )}
 
           {!isPaid && (
-            <div className="mt-6 space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 p-4 text-left">
+            <div className="mt-6 space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 p-4 text-left">
               <p className="text-xs font-bold text-[var(--color-text-primary)]">
                 {confirmedOrder.payment_status === 'failed'
                   ? 'Retry Payment with Razorpay (All Modes)'
                   : 'Complete Online Payment Now (Razorpay Test / Live)'}
               </p>
+              {Number(confirmedOrder.grand_total) >= 50000 && (
+                <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--color-signal-amber)]/40 bg-[var(--color-warning-bg)] px-3 py-2 text-[11.5px] text-[var(--color-text-primary)]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-warning)]" aria-hidden="true" />
+                  <span>
+                    High-value order ({formatINR(confirmedOrder.grand_total)}): some Razorpay Test Mode accounts, UPI apps, or wallets cap single transactions at ₹50,000. If a method fails with &ldquo;Amount exceeds maximum&rdquo;, try <strong>Cards</strong> or <strong>Netbanking</strong>, or raise the limit in Razorpay Dashboard.
+                  </span>
+                </div>
+              )}
               <PaymentModeSelector
                 value={paymentMode === 'cod' ? 'all' : paymentMode}
                 onChange={setPaymentMode}

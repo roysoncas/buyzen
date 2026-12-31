@@ -178,6 +178,7 @@ export async function initiateVerifiedRazorpayPayment({
 
   return new Promise((resolve) => {
     let settled = false
+    let lastFailure = null
 
     const options = {
       key: orderData.keyId || getRazorpayKeyId(),
@@ -196,13 +197,21 @@ export async function initiateVerifiedRazorpayPayment({
         buyzen_order_id: order.id,
         buyzen_order_number: orderData.orderNumber || order.order_number || '',
       },
-      theme: { color: '#2563EB' },
+      theme: { color: '#0B0F17' },
       modal: {
         confirm_close: true,
         ondismiss: () => {
           if (settled) return
           settled = true
-          resolve({ status: 'dismissed' })
+          if (lastFailure) {
+            resolve({
+              status: 'failed',
+              errorCode: lastFailure.code,
+              errorDescription: lastFailure.description,
+            })
+          } else {
+            resolve({ status: 'dismissed' })
+          }
         },
       },
       handler: async (response) => {
@@ -249,12 +258,15 @@ export async function initiateVerifiedRazorpayPayment({
 
     const rzp = new RazorpayCtor(options)
     rzp.on('payment.failed', (failEvent) => {
-      if (settled) return
-      settled = true
-      resolve({
-        status: 'failed',
-        errorDescription: failEvent?.error?.description || 'Payment failed in Razorpay Checkout.',
-      })
+      // Do NOT settle the promise here: Razorpay keeps the modal open for in-modal retries.
+      // If the customer switches mode (e.g. from UPI/Wallet to Card/Netbanking) and succeeds,
+      // handler() must still fire and verify the payment server-side.
+      const rawDesc = String(failEvent?.error?.description || 'Payment failed in Razorpay Checkout.')
+      const rawCode = failEvent?.error?.code || null
+      const friendlyDesc = /exceeds maximum amount/i.test(rawDesc)
+        ? `${rawDesc} Razorpay Test Mode or this payment method may cap single payments (often ₹50,000). Try Credit/Debit Card, Netbanking, a smaller test order, or raise your per-transaction limit in Razorpay Dashboard.`
+        : rawDesc
+      lastFailure = { code: rawCode, description: friendlyDesc }
     })
     rzp.open()
   })
