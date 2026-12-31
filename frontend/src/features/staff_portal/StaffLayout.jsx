@@ -148,8 +148,8 @@ export function StaffLayout() {
                       [
                         'group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] transition-all duration-200',
                         isActive
-                          ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.55)]'
-                          : 'font-medium text-[var(--color-text-secondary)] hover:translate-x-1 hover:bg-[var(--color-brand-soft)] hover:text-[var(--color-text-primary)]',
+                          ? 'bg-[var(--color-signal-lime)] font-bold text-[#0b0f17]'
+                          : 'font-medium text-[var(--color-text-secondary)] hover:translate-x-0.5 hover:bg-[var(--color-brand-soft)] hover:text-[var(--color-text-primary)]',
                       ].join(' ')
                     }
                   >
@@ -189,7 +189,7 @@ export function StaffLayout() {
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="h-9 w-9 rounded-xl object-cover" />
               ) : (
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-xs font-extrabold text-white">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-signal-lime)] text-xs font-extrabold text-[#0b0f17]">
                   {initials}
                 </div>
               )}

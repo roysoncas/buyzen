@@ -56,8 +56,9 @@ export function StoreLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [storeMeta, setStoreMeta] = useState({ business: null, shipping: null })
   const searchWrapRef = useRef(null)
+  const searchInputRef = useRef(null)
 
-  // Fetch public business_settings & shipping_settings for dynamic announcement bar and footer
+  // Fetch public business_settings & shipping_settings for dynamic utility bar and footer
   useEffect(() => {
     let active = true
     if (!supabase) return
@@ -122,12 +123,22 @@ export function StoreLayout() {
     return () => document.removeEventListener('mousedown', onDocClick)
   }, [])
 
+  // Global keyboard shortcuts: '/' focuses search, 'Escape' closes overlays
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         setCartOpen(false)
         setMobileMenuOpen(false)
         setSearchFocused(false)
+        return
+      }
+      if (
+        e.key === '/' &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '') &&
+        !document.activeElement?.isContentEditable
+      ) {
+        e.preventDefault()
+        searchInputRef.current?.focus()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -174,11 +185,10 @@ export function StoreLayout() {
     { to: '/', label: language === 'hi' ? 'होम' : 'Home', end: true },
     { to: '/shop', label: language === 'hi' ? 'शॉप' : 'Shop' },
     { to: '/categories', label: language === 'hi' ? 'श्रेणियाँ' : 'Categories' },
-    { to: '/deals', label: language === 'hi' ? 'ऑफ़र' : 'Deals' },
+    { to: '/deals', label: language === 'hi' ? 'ऑफ़र' : 'Deals', accent: true },
     { to: '/support', label: language === 'hi' ? 'सहायता' : 'Support' },
   ]
 
-  // Build truthful announcement bar text from configured database settings
   const shippingInfo = storeMeta.shipping
   const announcementText = (() => {
     if (
@@ -187,17 +197,17 @@ export function StoreLayout() {
       shippingInfo.free_shipping_threshold_inr
     ) {
       return language === 'hi'
-        ? `₹${Number(shippingInfo.free_shipping_threshold_inr).toLocaleString('en-IN')} से अधिक के ऑर्डर पर मुफ़्त डिलीवरी · BUYZEN इलेक्ट्रॉनिक्स`
-        : `Free India shipping on orders above ${formatINR(shippingInfo.free_shipping_threshold_inr)} · Verified BUYZEN stock`
+        ? `₹${Number(shippingInfo.free_shipping_threshold_inr).toLocaleString('en-IN')} से अधिक के ऑर्डर पर मुफ़्त डिलीवरी · लाइव स्टॉक`
+        : `FREE SHIPPING ABOVE ${formatINR(shippingInfo.free_shipping_threshold_inr)} · LIVE VERIFIED STOCK`
     }
     if (shippingInfo?.is_active && shippingInfo.shipping_mode === 'flat_rate') {
       return language === 'hi'
         ? `फ्लैट डिलीवरी शुल्क ${formatINR(shippingInfo.flat_rate_inr || 0)} · पूरे भारत में इलेक्ट्रॉनिक्स`
-        : `Flat India shipping ${formatINR(shippingInfo.flat_rate_inr || 0)} · Multi-brand electronics in INR (₹)`
+        : `FLAT INDIA SHIPPING ${formatINR(shippingInfo.flat_rate_inr || 0)} · MULTI-BRAND HARDWARE`
     }
     return language === 'hi'
-      ? `${storeMeta.business?.store_name || 'BUYZEN'} — मल्टी-ब्रांड इलेक्ट्रॉनिक्स स्टोर · पारदर्शी भारतीय कीमतें (₹)`
-      : `${storeMeta.business?.store_name || 'BUYZEN'} · ${storeMeta.business?.tagline || 'Multi-brand electronics marketplace across India'}`
+      ? `${storeMeta.business?.store_name || 'BUYZEN'} · मल्टी-ब्रांड इलेक्ट्रॉनिक्स · भारत`
+      : `${storeMeta.business?.store_name || 'BUYZEN'} · ${storeMeta.business?.tagline || 'SHOP SMARTER. LIVE BETTER.'} · MULTI-BRAND ELECTRONICS`
   })()
 
   const showDropdown =
@@ -205,41 +215,51 @@ export function StoreLayout() {
     (searchQuery.trim().length >= 2 || (searchQuery.trim().length === 0 && recentSearches.length > 0))
 
   return (
-    <div className="buyzen-aurora-shell flex min-h-screen flex-col text-[var(--color-text-primary)]">
-      <div aria-hidden="true" className="buyzen-aurora-orb buyzen-aurora-orb-1" />
-      <div aria-hidden="true" className="buyzen-aurora-orb buyzen-aurora-orb-2" />
+    <div className="buyzen-arch-shell flex min-h-screen flex-col text-[var(--color-text-primary)]">
+      {/* Skip Navigation Link for Keyboard Users */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-[var(--color-signal-lime)] focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-[#0b0f17]"
+      >
+        Skip to main content
+      </a>
 
-      {/* Top Dark Navy Announcement Strip */}
-      <div className="bg-[#071326] text-[11.5px] text-slate-200">
-        <div className="mx-auto flex min-h-9 max-w-[var(--container-max)] flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="font-medium text-white">{announcementText}</span>
-            <span className="hidden text-slate-500 md:inline" aria-hidden="true">|</span>
-            <span className="hidden text-sky-300 md:inline">INR (₹)</span>
+      {/* TOP UTILITY BAR — Precision Telemetry Strip */}
+      <div className="border-b border-white/10 bg-[var(--color-utility-bar)] text-[#F4F6FA]">
+        <div className="mx-auto flex min-h-9 max-w-[var(--container-max)] flex-wrap items-center justify-between gap-2 px-4 py-1 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="buyzen-live-dot" aria-hidden="true" />
+            <span className="font-mono-tech truncate text-[10.5px] font-medium tracking-[0.06em] text-[#D7DEE9] uppercase">
+              {announcementText}
+            </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="font-mono-tech hidden items-center gap-1.5 border-r border-white/12 pr-3 text-[10.5px] font-semibold tracking-[0.06em] text-[#B8FF2C] uppercase md:inline-flex">
+              INR (₹) · INDIA
+            </span>
+
             {staff?.is_active && (
               <Link
                 to="/admin"
-                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 transition-colors hover:bg-white/20"
+                className="font-mono-tech inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[#B8FF2C]/35 bg-[#B8FF2C]/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#B8FF2C] uppercase transition-colors hover:bg-[#B8FF2C] hover:text-[#0B0F17]"
               >
-                <Shield className="h-3 w-3" aria-hidden="true" />
-                Admin Panel
+                <Shield className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                Admin
               </Link>
             )}
 
-            <label className="inline-flex items-center gap-1">
-              <Globe className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+            <label className="inline-flex items-center gap-1.5">
+              <Globe className="h-3.5 w-3.5 text-[#A3AEC2]" strokeWidth={1.5} aria-hidden="true" />
               <span className="sr-only">Language</span>
               <select
                 aria-label="Website language"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="cursor-pointer bg-transparent text-xs font-semibold text-white focus:outline-none"
+                className="font-mono-tech cursor-pointer bg-transparent text-[11px] font-semibold text-[#F4F6FA] focus:outline-none"
               >
-                <option value="en" className="bg-[#071326]">English</option>
-                <option value="hi" className="bg-[#071326]">हिंदी</option>
+                <option value="en" className="bg-[#0B0F17] text-[#F4F6FA]">EN</option>
+                <option value="hi" className="bg-[#0B0F17] text-[#F4F6FA]">हिंदी</option>
               </select>
             </label>
 
@@ -247,44 +267,58 @@ export function StoreLayout() {
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-slate-200 hover:bg-white/10"
+              title={theme === 'light' ? 'Obsidian dark mode' : 'Aluminum light mode'}
+              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/15 text-[#F4F6FA] transition-colors hover:border-[#B8FF2C] hover:text-[#B8FF2C]"
             >
               {theme === 'light' ? (
-                <Moon className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                <Moon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               ) : (
-                <Sun className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <Sun className="h-3.5 w-3.5 text-[#B8FF2C]" strokeWidth={1.75} aria-hidden="true" />
               )}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Sticky Frosted Glass Primary Storefront Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-xl">
-        <div className="mx-auto flex min-h-[72px] max-w-[var(--container-max)] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
+      {/* STICKY ARCHITECTURAL HEADER */}
+      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-md">
+        <div className="mx-auto flex min-h-[68px] max-w-[var(--container-max)] items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: Mobile Trigger + Brand Lockup */}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-[var(--color-border)] lg:hidden"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-strong)] text-[var(--color-text-primary)] lg:hidden"
             >
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
             </button>
 
             <Link
               to="/"
-              className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-xs transition-transform hover:scale-[1.02]"
+              className="group inline-flex shrink-0 items-center gap-2.5 focus-visible:outline-offset-4"
             >
-              <img
-                src="/brand/buyzen-logo.png"
-                alt="BUYZEN — Shop Smarter. Live Better."
-                className="h-8 w-auto object-contain sm:h-9"
-              />
+              <span className="inline-flex items-center rounded-[var(--radius-sm)] bg-white px-2 py-1 ring-1 ring-black/10 transition-transform duration-150 group-hover:-translate-y-px">
+                <img
+                  src="/brand/buyzen-logo.png"
+                  alt="BUYZEN — Shop Smarter. Live Better."
+                  className="h-6 w-auto object-contain sm:h-7"
+                />
+              </span>
+              <span className="hidden flex-col leading-none xl:flex">
+                <span className="font-mono-tech text-[9.5px] font-semibold tracking-[0.14em] text-[var(--color-text-muted)] uppercase">
+                  Electronics · IN
+                </span>
+                <span className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-[var(--color-text-secondary)]">
+                  <span className="h-1.5 w-1.5 bg-[var(--color-signal-lime)]" aria-hidden="true" />
+                  Live Inventory
+                </span>
+              </span>
             </Link>
           </div>
 
-          <nav aria-label="Store navigation" className="hidden items-center gap-1 lg:flex">
+          {/* Primary Navigation — Hairline Underline Indicator */}
+          <nav aria-label="Store navigation" className="hidden items-center gap-0.5 lg:flex">
             {navLinks.map((link) => (
               <NavLink
                 key={link.to}
@@ -292,26 +326,46 @@ export function StoreLayout() {
                 end={link.end}
                 className={({ isActive }) =>
                   [
-                    'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-150',
+                    'group relative inline-flex h-[68px] items-center px-3 text-[13px] font-semibold tracking-[-0.01em] transition-colors',
                     isActive
-                      ? 'bg-[var(--color-brand-soft)] text-[var(--color-brand-primary)]'
-                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]',
+                      ? 'text-[var(--color-text-primary)]'
+                      : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
                   ].join(' ')
                 }
               >
-                {link.label}
+                {({ isActive }) => (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      {link.accent && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-[var(--color-signal-amber)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {link.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-x-2 bottom-0 h-[2px] origin-left transition-transform duration-200 ease-[var(--ease-standard)] ${
+                        link.accent ? 'bg-[var(--color-signal-amber)]' : 'bg-[var(--color-signal-lime)]'
+                      } ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`}
+                    />
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
 
-          {/* Debounced Live Search Bar with Suggestions & Recent Searches */}
+          {/* Instant Debounced Hardware Search Bar */}
           <div ref={searchWrapRef} className="relative hidden max-w-md flex-1 md:block">
             <form onSubmit={handleSearch} role="search" className="relative flex w-full items-center">
               <Search
-                className="pointer-events-none absolute left-3.5 h-4 w-4 text-[var(--color-text-muted)]"
+                className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-text-muted)]"
+                strokeWidth={1.6}
                 aria-hidden="true"
               />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
@@ -319,15 +373,15 @@ export function StoreLayout() {
                 onKeyDown={handleSearchKeyDown}
                 placeholder={
                   language === 'hi'
-                    ? 'मोबाइल, लैपटॉप, गेमिंग, ऑडियो खोजें…'
-                    : 'Search smartphones, laptops, audio, gaming…'
+                    ? 'स्मार्टफोन, लैपटॉप, गेमिंग खोजें…'
+                    : 'Search phones, OLED laptops, ASUS, TP-Link…'
                 }
                 aria-label="Search products"
                 aria-expanded={showDropdown}
                 aria-autocomplete="list"
-                className="h-10 w-full rounded-full border border-[var(--color-border)] bg-[var(--color-surface-solid)]/90 pr-9 pl-10 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-all focus:border-[var(--color-brand-primary)] focus:ring-4 focus:ring-[var(--color-brand-soft)] focus:outline-none"
+                className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] pr-14 pl-9.5 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-colors focus:border-[var(--color-brand-primary)] focus:outline-none"
               />
-              {searchQuery && (
+              {searchQuery ? (
                 <button
                   type="button"
                   aria-label="Clear search"
@@ -335,24 +389,37 @@ export function StoreLayout() {
                     setSearchQuery('')
                     setSuggestions([])
                   }}
-                  className="absolute right-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]"
+                  className="absolute right-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
+              ) : (
+                <kbd
+                  aria-hidden="true"
+                  className="font-mono-tech pointer-events-none absolute right-2.5 hidden rounded-[3px] border border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] px-1.5 py-0.5 text-[10px] text-[var(--color-text-muted)] lg:inline"
+                >
+                  /
+                </kbd>
               )}
             </form>
 
             {showDropdown && (
               <div
                 role="listbox"
-                className="absolute top-12 right-0 left-0 z-50 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-solid)] shadow-xl"
+                className="absolute top-11.5 right-0 left-0 z-50 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)]"
               >
                 {searchQuery.trim().length >= 2 ? (
                   loadingSuggestions ? (
-                    <p className="px-4 py-3 text-xs text-[var(--color-text-muted)]">Searching catalogue…</p>
+                    <p className="font-mono-tech px-4 py-3 text-[11px] text-[var(--color-text-muted)] uppercase">
+                      Querying inventory…
+                    </p>
                   ) : suggestions.length === 0 ? (
                     <div className="px-4 py-3 text-xs text-[var(--color-text-secondary)]">
-                      No instant matches. Press <kbd className="rounded border px-1 font-mono">Enter</kbd> to search all fields.
+                      No instant matches. Press{' '}
+                      <kbd className="font-mono-tech rounded border border-[var(--color-border-strong)] px-1">
+                        Enter
+                      </kbd>{' '}
+                      to search full catalogue.
                     </div>
                   ) : (
                     <ul>
@@ -368,41 +435,41 @@ export function StoreLayout() {
                                 setSearchQuery('')
                                 navigate(`/product/${item.slug}`)
                               }}
-                              className={`flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors ${
+                              className={`flex w-full cursor-pointer items-center gap-3 border-b border-[var(--color-border)] px-3.5 py-2.5 text-left transition-colors last:border-b-0 ${
                                 idx === activeIndex
                                   ? 'bg-[var(--color-brand-soft)]'
                                   : 'hover:bg-[var(--color-surface-subtle)]'
                               }`}
                             >
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white p-1">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-studio-bay)] p-1">
                                 {thumb ? (
-                                  <img src={thumb} alt="" className="max-h-full max-w-full object-contain" />
+                                  <img src={thumb} alt="" className="max-h-full max-w-full object-contain mix-blend-multiply" />
                                 ) : (
-                                  <Search className="h-3.5 w-3.5 text-slate-400" />
+                                  <Search className="h-3.5 w-3.5 text-slate-500" />
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-bold text-[var(--color-text-primary)]">
+                                <p className="truncate text-xs font-semibold text-[var(--color-text-primary)]">
                                   {item.name}
                                 </p>
-                                <p className="text-[11px] text-[var(--color-text-muted)]">
+                                <p className="font-mono-tech text-[10px] tracking-[0.06em] text-[var(--color-text-muted)] uppercase">
                                   {item.brands?.name || 'BUYZEN'}
                                 </p>
                               </div>
-                              <span className="tabular-nums text-xs font-extrabold text-[var(--color-brand-primary)]">
+                              <span className="font-mono-tech text-xs font-bold text-[var(--color-brand-primary)]">
                                 {formatINR(item.selling_price)}
                               </span>
                             </button>
                           </li>
                         )
                       })}
-                      <li className="border-t border-[var(--color-border)]">
+                      <li className="border-t border-[var(--color-border-strong)] bg-[var(--color-surface-inset)]">
                         <button
                           type="button"
                           onClick={() => submitSearch(searchQuery)}
-                          className="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-xs font-bold text-[var(--color-brand-primary)] hover:bg-[var(--color-brand-soft)]/50"
+                          className="font-mono-tech flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-[11px] font-semibold text-[var(--color-brand-primary)] uppercase hover:bg-[var(--color-brand-soft)]"
                         >
-                          <span>View all results for &ldquo;{searchQuery.trim()}&rdquo;</span>
+                          <span>All results for &ldquo;{searchQuery.trim()}&rdquo;</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                       </li>
@@ -411,13 +478,13 @@ export function StoreLayout() {
                 ) : (
                   <div className="p-3">
                     <div className="mb-2 flex items-center justify-between px-1">
-                      <span className="text-[11px] font-bold tracking-wider text-[var(--color-text-muted)] uppercase">
-                        Recent Searches
+                      <span className="font-mono-tech text-[10px] font-semibold tracking-[0.1em] text-[var(--color-text-muted)] uppercase">
+                        Recent Queries
                       </span>
                       <button
                         type="button"
                         onClick={clearRecentSearches}
-                        className="cursor-pointer text-[11px] font-semibold text-[var(--color-brand-primary)] hover:underline"
+                        className="font-mono-tech cursor-pointer text-[10px] font-semibold text-[var(--color-brand-primary)] uppercase hover:underline"
                       >
                         Clear
                       </button>
@@ -431,7 +498,7 @@ export function StoreLayout() {
                             setSearchQuery(term)
                             submitSearch(term)
                           }}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-1 text-xs font-medium hover:border-[var(--color-brand-primary)]"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] px-2.5 py-1 text-xs font-medium hover:border-[var(--color-brand-primary)]"
                         >
                           <Clock className="h-3 w-3 text-[var(--color-text-muted)]" />
                           {term}
@@ -444,16 +511,16 @@ export function StoreLayout() {
             )}
           </div>
 
-          {/* Right Action Icons */}
-          <div className="flex items-center gap-1">
+          {/* Right Action Controls */}
+          <div className="flex items-center gap-1.5">
             <Link
               to="/compare"
               aria-label={`Compare products, ${compareIds.length} selected`}
-              className="relative hidden h-10 w-10 items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-all hover:bg-[var(--color-brand-soft)] hover:text-[var(--color-brand-primary)] sm:inline-flex"
+              className="relative hidden h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border border-transparent text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)] sm:inline-flex"
             >
-              <GitCompareArrows className="h-5 w-5" aria-hidden="true" />
+              <GitCompareArrows className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
               {compareIds.length > 0 && (
-                <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--color-brand-primary)] px-1 text-[10px] font-bold text-white">
+                <span className="font-mono-tech absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-[3px] bg-[var(--color-text-primary)] px-1 text-[9.5px] font-bold text-[var(--color-inverse-text)]">
                   {compareIds.length}
                 </span>
               )}
@@ -462,11 +529,11 @@ export function StoreLayout() {
             <Link
               to="/wishlist"
               aria-label={`Wishlist, ${wishlistIds.length} items`}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-all hover:bg-[var(--color-brand-soft)] hover:text-[var(--color-brand-primary)]"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border border-transparent text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]"
             >
-              <Heart className="h-5 w-5" aria-hidden="true" />
+              <Heart className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
               {wishlistIds.length > 0 && (
-                <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                <span className="font-mono-tech absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-[3px] bg-[var(--color-signal-amber)] px-1 text-[9.5px] font-bold text-[#0b0f17]">
                   {wishlistIds.length}
                 </span>
               )}
@@ -475,9 +542,9 @@ export function StoreLayout() {
             <Link
               to={user ? '/account' : '/login'}
               aria-label={user ? 'My account' : 'Sign in'}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--color-text-secondary)] transition-all hover:bg-[var(--color-brand-soft)] hover:text-[var(--color-brand-primary)]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-transparent px-2.5 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]"
             >
-              <User className="h-5 w-5" aria-hidden="true" />
+              <User className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
               <span className="hidden xl:inline">{user ? 'Account' : 'Sign In'}</span>
             </Link>
 
@@ -485,11 +552,11 @@ export function StoreLayout() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label={`Open shopping cart, ${cartCount} items`}
-              className="relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3.5 text-xs font-bold text-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95"
+              className="relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-signal-lime)] px-3.5 text-xs font-bold text-[#0b0f17] transition-transform duration-150 ease-[var(--ease-standard)] hover:bg-[var(--color-signal-lime-hover)] active:scale-[0.97]"
             >
-              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Cart</span>
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/20 px-1.5 text-[11px] font-extrabold">
+              <ShoppingCart className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <span className="hidden tracking-[-0.01em] sm:inline">Cart</span>
+              <span className="font-mono-tech flex h-5 min-w-5 items-center justify-center rounded-[3px] bg-[#0b0f17] px-1.5 text-[10.5px] font-bold text-[#b8ff2c]">
                 {cartCount}
               </span>
             </button>
@@ -498,80 +565,89 @@ export function StoreLayout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <div key={location.pathname + location.search} className="buyzen-page-enter">
           <Outlet />
         </div>
       </main>
 
-      {/* Dark Navy Storefront Footer */}
-      <footer className="mt-20 bg-[#071326] text-slate-300">
+      {/* Architectural Dark Obsidian Footer */}
+      <footer className="mt-20 border-t border-[var(--color-border-strong)] bg-[#070A10] text-[#A3AEC2]">
         <div className="mx-auto max-w-[var(--container-max)] px-4 py-14 sm:px-6">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <Link to="/" className="inline-flex rounded-xl bg-white px-3 py-1.5">
-                <img src="/brand/buyzen-logo.png" alt="BUYZEN" className="h-8 w-auto" />
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <Link to="/" className="inline-flex rounded-[var(--radius-sm)] bg-white px-2.5 py-1.5">
+                <img src="/brand/buyzen-logo.png" alt="BUYZEN" className="h-7 w-auto" />
               </Link>
-              <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-400">
-                {storeMeta.business?.store_name || 'BUYZEN'} is a multi-brand electronics
-                destination for customers across India — offering genuine devices and transparent INR (₹) pricing.
+              <p className="font-mono-tech mt-4 text-[10.5px] font-semibold tracking-[0.12em] text-[#B8FF2C] uppercase">
+                Multi-Brand Electronics · India
               </p>
-              <div className="mt-4 space-y-1 text-xs text-slate-400">
+              <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#A3AEC2]">
+                {storeMeta.business?.store_name || 'BUYZEN'} — curated smartphones, OLED laptops,
+                gaming peripherals, wireless audio, and networking gear with transparent INR (₹) pricing.
+              </p>
+              <div className="font-mono-tech mt-5 space-y-1.5 border-l-2 border-[#B8FF2C]/50 pl-3 text-[11px] text-[#A3AEC2]">
                 <p>
-                  Email:{' '}
-                  <span className="text-slate-200">
-                    {storeMeta.business?.support_email || 'To be configured in Admin Settings'}
+                  EMAIL:{' '}
+                  <span className="text-[#F4F6FA]">
+                    {storeMeta.business?.support_email || 'Configure in Admin Settings'}
                   </span>
                 </p>
                 <p>
-                  Phone:{' '}
-                  <span className="text-slate-200">
-                    {storeMeta.business?.support_phone || 'To be configured in Admin Settings'}
+                  PHONE:{' '}
+                  <span className="text-[#F4F6FA]">
+                    {storeMeta.business?.support_phone || 'Configure in Admin Settings'}
                   </span>
                 </p>
               </div>
             </div>
 
-            <div>
-              <h3 className="text-xs font-bold tracking-wider text-white uppercase">Categories</h3>
+            <div className="lg:col-span-2 lg:col-start-6">
+              <h3 className="font-mono-tech text-[10.5px] font-semibold tracking-[0.14em] text-[#F4F6FA] uppercase">
+                01 / Departments
+              </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
-                <li><Link to="/category/mobiles" className="hover:text-white">Mobiles &amp; Tablets</Link></li>
-                <li><Link to="/category/computers" className="hover:text-white">Computers &amp; Monitors</Link></li>
-                <li><Link to="/category/gaming" className="hover:text-white">Gaming Hardware</Link></li>
-                <li><Link to="/category/audio" className="hover:text-white">Headphones &amp; Speakers</Link></li>
-                <li><Link to="/category/smart-devices" className="hover:text-white">Smartwatches &amp; Bands</Link></li>
-                <li><Link to="/category/networking" className="hover:text-white">Networking</Link></li>
+                <li><Link to="/category/mobiles" className="transition-colors hover:text-[#B8FF2C]">Mobiles &amp; Tablets</Link></li>
+                <li><Link to="/category/computers" className="transition-colors hover:text-[#B8FF2C]">Laptops &amp; Displays</Link></li>
+                <li><Link to="/category/gaming" className="transition-colors hover:text-[#B8FF2C]">Gaming Hardware</Link></li>
+                <li><Link to="/category/audio" className="transition-colors hover:text-[#B8FF2C]">Wireless Audio</Link></li>
+                <li><Link to="/category/smart-devices" className="transition-colors hover:text-[#B8FF2C]">Smart Devices</Link></li>
+                <li><Link to="/category/networking" className="transition-colors hover:text-[#B8FF2C]">Networking Gear</Link></li>
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-xs font-bold tracking-wider text-white uppercase">Customer</h3>
+            <div className="lg:col-span-2">
+              <h3 className="font-mono-tech text-[10.5px] font-semibold tracking-[0.14em] text-[#F4F6FA] uppercase">
+                02 / Storefront
+              </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
-                <li><Link to="/shop" className="hover:text-white">Browse All Products</Link></li>
-                <li><Link to="/deals" className="hover:text-white">Deals &amp; Coupons</Link></li>
-                <li><Link to="/cart" className="hover:text-white">Shopping Cart</Link></li>
-                <li><Link to="/wishlist" className="hover:text-white">Wishlist</Link></li>
-                <li><Link to="/compare" className="hover:text-white">Compare Products</Link></li>
-                <li><Link to="/account" className="hover:text-white">Orders &amp; Profile</Link></li>
+                <li><Link to="/shop" className="transition-colors hover:text-[#B8FF2C]">Browse Catalogue</Link></li>
+                <li><Link to="/deals" className="transition-colors hover:text-[#FF6B2C]">Active Deals</Link></li>
+                <li><Link to="/cart" className="transition-colors hover:text-[#B8FF2C]">Shopping Cart</Link></li>
+                <li><Link to="/wishlist" className="transition-colors hover:text-[#B8FF2C]">Wishlist</Link></li>
+                <li><Link to="/compare" className="transition-colors hover:text-[#B8FF2C]">Compare Specs</Link></li>
+                <li><Link to="/account" className="transition-colors hover:text-[#B8FF2C]">Orders &amp; Invoices</Link></li>
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-xs font-bold tracking-wider text-white uppercase">Support &amp; Policies</h3>
+            <div className="lg:col-span-3">
+              <h3 className="font-mono-tech text-[10.5px] font-semibold tracking-[0.14em] text-[#F4F6FA] uppercase">
+                03 / Support &amp; Policies
+              </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
-                <li><Link to="/support" className="hover:text-white">Customer Support</Link></li>
-                <li><Link to="/policies/shipping" className="hover:text-white">Shipping Information</Link></li>
-                <li><Link to="/policies/returns" className="hover:text-white">Return &amp; Refund Policy</Link></li>
-                <li><Link to="/policies/privacy" className="hover:text-white">Privacy Policy</Link></li>
-                <li><Link to="/policies/terms" className="hover:text-white">Terms &amp; Conditions</Link></li>
-                <li><Link to="/admin/login" className="text-sky-300 hover:text-white">Admin Sign In</Link></li>
+                <li><Link to="/support" className="transition-colors hover:text-[#B8FF2C]">Customer Support</Link></li>
+                <li><Link to="/policies/shipping" className="transition-colors hover:text-[#B8FF2C]">Shipping Information</Link></li>
+                <li><Link to="/policies/returns" className="transition-colors hover:text-[#B8FF2C]">Return &amp; Refund Policy</Link></li>
+                <li><Link to="/policies/privacy" className="transition-colors hover:text-[#B8FF2C]">Privacy Policy</Link></li>
+                <li><Link to="/policies/terms" className="transition-colors hover:text-[#B8FF2C]">Terms &amp; Conditions</Link></li>
+                <li><Link to="/admin/login" className="font-mono-tech text-xs text-[#B8FF2C] hover:underline">Admin Console →</Link></li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
+          <div className="font-mono-tech mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-[11px] text-[#6C7890] uppercase sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} {storeMeta.business?.store_name || 'BUYZEN'} Electronics. All rights reserved.</p>
-            <p>India · INR (₹) · English &amp; हिंदी</p>
+            <p className="text-[#A3AEC2]">INR (₹) · INDIA · EN / हिंदी</p>
           </div>
         </div>
       </footer>
@@ -580,21 +656,21 @@ export function StoreLayout() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Store menu">
           <div
-            className="buyzen-backdrop-enter fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
+            className="buyzen-backdrop-enter fixed inset-0 bg-black/65 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="buyzen-drawer-enter fixed inset-y-3 left-3 flex w-72 max-w-[85vw] flex-col rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-solid)] p-5 shadow-[var(--shadow-drawer)]">
+          <div className="buyzen-drawer-enter fixed inset-y-0 left-0 flex w-76 max-w-[85vw] flex-col border-r border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] p-5 shadow-[var(--shadow-drawer)]">
             <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-4">
-              <div className="rounded-xl bg-white px-2.5 py-1">
-                <img src="/brand/buyzen-logo.png" alt="BUYZEN" className="h-7 w-auto" />
+              <div className="rounded-[var(--radius-sm)] bg-white px-2.5 py-1">
+                <img src="/brand/buyzen-logo.png" alt="BUYZEN" className="h-6 w-auto" />
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl hover:bg-[var(--color-surface-subtle)]"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] hover:border-[var(--color-brand-primary)]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5" />
               </button>
             </div>
             <form onSubmit={handleSearch} className="mt-4">
@@ -603,7 +679,7 @@ export function StoreLayout() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search products…"
-                className="h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3.5 text-sm"
+                className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
               />
             </form>
             <nav className="mt-4 flex flex-col gap-1 overflow-y-auto">
@@ -613,36 +689,40 @@ export function StoreLayout() {
                   to={link.to}
                   end={link.end}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
+                  className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
                 >
                   {link.label}
                 </NavLink>
               ))}
+              <div className="my-2 border-t border-[var(--color-border)]" />
               <Link
                 to="/cart"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
+                className="flex items-center justify-between rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
               >
-                Shopping Cart ({cartCount})
+                <span>Shopping Cart</span>
+                <span className="font-mono-tech text-xs font-bold text-[var(--color-brand-primary)]">{cartCount}</span>
               </Link>
               <Link
                 to="/compare"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
+                className="flex items-center justify-between rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
               >
-                Compare ({compareIds.length})
+                <span>Compare Specs</span>
+                <span className="font-mono-tech text-xs font-bold text-[var(--color-text-secondary)]">{compareIds.length}</span>
               </Link>
               <Link
                 to="/wishlist"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
+                className="flex items-center justify-between rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
               >
-                Wishlist ({wishlistIds.length})
+                <span>Wishlist</span>
+                <span className="font-mono-tech text-xs font-bold text-[var(--color-signal-amber)]">{wishlistIds.length}</span>
               </Link>
               <Link
                 to={user ? '/account' : '/login'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
+                className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-brand-soft)]"
               >
                 {user ? 'My Account' : 'Sign In / Register'}
               </Link>
@@ -655,32 +735,37 @@ export function StoreLayout() {
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Shopping cart">
           <div
-            className="buyzen-backdrop-enter fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
+            className="buyzen-backdrop-enter fixed inset-0 bg-black/65 backdrop-blur-xs"
             onClick={() => setCartOpen(false)}
           />
-          <div className="buyzen-modal-enter relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--color-border)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)]">
+          <div className="buyzen-drawer-enter-right relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--color-border-strong)] bg-[var(--color-surface-solid)] shadow-[var(--shadow-drawer)]">
             <div className="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
-              <div className="flex items-center gap-2">
-                <ShoppingCart className="h-5 w-5 text-[var(--color-brand-primary)]" />
-                <h2 className="text-base font-bold">Shopping Cart ({cartCount})</h2>
+              <div className="flex items-center gap-2.5">
+                <ShoppingCart className="h-4.5 w-4.5 text-[var(--color-brand-primary)]" strokeWidth={1.75} />
+                <h2 className="font-display text-base font-bold tracking-tight">
+                  Shopping Cart{' '}
+                  <span className="font-mono-tech ml-1 text-xs text-[var(--color-text-muted)]">
+                    [{cartCount}]
+                  </span>
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close cart"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl hover:bg-[var(--color-surface-subtle)]"
+                className="flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] hover:border-[var(--color-brand-primary)]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">
               {cartItems.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <ShoppingCart className="mb-3 h-10 w-10 text-[var(--color-text-muted)]" />
-                  <p className="text-sm font-bold">Your cart is empty</p>
-                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                    Explore genuine multi-brand electronics to add items here.
+                  <ShoppingCart className="mb-3 h-10 w-10 text-[var(--color-text-muted)]" strokeWidth={1.25} />
+                  <p className="font-display text-sm font-bold">Your cart is empty</p>
+                  <p className="mt-1 max-w-xs text-xs text-[var(--color-text-secondary)]">
+                    Explore verified multi-brand electronics across all 7 departments.
                   </p>
                   <Button
                     variant="primary"
@@ -691,7 +776,7 @@ export function StoreLayout() {
                       navigate('/shop')
                     }}
                   >
-                    Browse Shop
+                    Browse Catalogue
                   </Button>
                 </div>
               ) : (
@@ -704,33 +789,33 @@ export function StoreLayout() {
                     return (
                       <li
                         key={item.id}
-                        className="flex gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]/60 p-3"
+                        className="flex gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-inset)] p-3"
                       >
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white p-1.5">
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-studio-bay)] p-1.5">
                           {thumb ? (
-                            <img src={thumb} alt={product.name} className="max-h-full max-w-full object-contain" />
+                            <img src={thumb} alt={product.name} className="max-h-full max-w-full object-contain mix-blend-multiply" />
                           ) : (
-                            <span className="text-[10px] text-slate-400">IMG</span>
+                            <span className="font-mono-tech text-[10px] text-slate-500">NO IMG</span>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <Link
                             to={`/product/${product.slug}`}
                             onClick={() => setCartOpen(false)}
-                            className="line-clamp-1 text-sm font-bold hover:text-[var(--color-brand-primary)]"
+                            className="line-clamp-1 text-sm font-semibold hover:text-[var(--color-brand-primary)]"
                           >
                             {product.name}
                           </Link>
                           {item.product_variants?.variant_name && (
-                            <p className="text-[11px] text-[var(--color-text-muted)]">
+                            <p className="font-mono-tech mt-0.5 text-[10.5px] text-[var(--color-text-muted)]">
                               {item.product_variants.variant_name}
                             </p>
                           )}
-                          <p className="tabular-nums mt-1 text-sm font-extrabold">
+                          <p className="font-mono-tech mt-1 text-sm font-bold text-[var(--color-text-primary)]">
                             {formatINR(price)}
                           </p>
                           <div className="mt-2 flex items-center justify-between">
-                            <div className="inline-flex items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-solid)]">
+                            <div className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface-solid)]">
                               <button
                                 type="button"
                                 aria-label="Decrease quantity"
@@ -739,7 +824,7 @@ export function StoreLayout() {
                               >
                                 <Minus className="h-3.5 w-3.5" />
                               </button>
-                              <span className="tabular-nums px-2.5 text-xs font-bold">
+                              <span className="font-mono-tech px-2.5 text-xs font-bold">
                                 {item.quantity}
                               </span>
                               <button
@@ -755,7 +840,7 @@ export function StoreLayout() {
                               type="button"
                               aria-label="Remove from cart"
                               onClick={() => removeFromCart(item)}
-                              className="cursor-pointer rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                              className="cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -769,15 +854,17 @@ export function StoreLayout() {
             </div>
 
             {cartItems.length > 0 && (
-              <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/70 p-5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-[var(--color-text-secondary)]">Estimated Subtotal</span>
-                  <span className="tabular-nums text-lg font-extrabold">
+              <div className="border-t border-[var(--color-border-strong)] bg-[var(--color-surface-inset)] p-5">
+                <div className="flex items-baseline justify-between">
+                  <span className="font-mono-tech text-[11px] font-semibold tracking-[0.08em] text-[var(--color-text-secondary)] uppercase">
+                    Estimated Subtotal
+                  </span>
+                  <span className="font-display tabular-nums text-xl font-bold text-[var(--color-text-primary)]">
                     {formatINR(cartSubtotal)}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
-                  Final totals, discounts &amp; shipping are verified server-side at checkout.
+                  Final GST, coupons &amp; shipping are verified server-side at checkout.
                 </p>
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
                   <Button
@@ -788,7 +875,7 @@ export function StoreLayout() {
                       navigate('/cart')
                     }}
                   >
-                    View Full Cart
+                    View Cart
                   </Button>
                   <Button
                     variant="primary"

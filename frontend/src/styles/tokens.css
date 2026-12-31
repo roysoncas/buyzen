@@ -1,119 +1,130 @@
 /*
- * BUYZEN Kinetic Bento Design System
- * Unique modern aesthetic: Soft Porcelain Aurora (Light) & Obsidian Cyber-Navy (Dark)
- * Preserves BUYZEN navy + electric blue brand DNA with luminous glass layers & spring physics.
+ * BUYZEN Precision Hardware Design System
+ * Signature Identity: Deep Obsidian-Slate (#0B0F17), Warm Brushed-Titanium (#131A26),
+ * Crisp Off-White Ink (#F4F6FA), Electric Acid-Lime Signal (#B8FF2C), Hyper-Amber Deal (#FF6B2C).
+ * Light Mode: Brushed Anodized Aluminum (#F1F2EE) preserving full contrast and theme toggle parity.
  */
 
-@property --beam-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
 :root {
-  /* Electric Cobalt & Cyan Accent Spectrum */
-  --color-brand-primary: #2563eb;
-  --color-brand-secondary: #0ea5e9;
-  --color-brand-violet: #6366f1;
-  --color-brand-hover: #1d4ed8;
-  --color-brand-soft: rgba(37, 99, 235, 0.09);
-  --color-brand-soft-border: rgba(37, 99, 235, 0.22);
-  --color-brand-deep: #0b2244;
-  --color-brand-navy: #071326;
-
-  /* Porcelain Glass Light Mode */
-  --color-surface: rgba(255, 255, 255, 0.84);
-  --color-surface-solid: #ffffff;
-  --color-surface-subtle: #f3f6fb;
-  --color-surface-elevated: rgba(255, 255, 255, 0.88);
-  --color-sidebar: rgba(255, 255, 255, 0.78);
-  --color-border: rgba(148, 163, 184, 0.22);
-  --color-border-strong: rgba(100, 116, 139, 0.34);
-  --color-specular: rgba(255, 255, 255, 0.9);
-  --color-spotlight: rgba(37, 99, 235, 0.085);
-  --color-text-primary: #0b1324;
-  --color-text-secondary: #4e5d73;
-  --color-text-muted: #7d8da6;
-  --color-inverse-text: #ffffff;
-
-  /* Soft Luminous Semantics */
-  --color-success: #059669;
-  --color-success-bg: rgba(16, 185, 129, 0.12);
-  --color-warning: #d97706;
-  --color-warning-bg: rgba(245, 158, 11, 0.13);
-  --color-danger: #e11d48;
-  --color-danger-bg: rgba(244, 63, 94, 0.12);
-  --color-rating: #f59e0b;
-
   /* Typography */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Layout & Radii */
-  --container-max: 1400px;
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
+  /* Core Signal Accents (Shared) */
+  --color-signal-lime: #b8ff2c;
+  --color-signal-lime-hover: #c9ff59;
+  --color-signal-lime-ink: #0b0f17;
+  --color-signal-amber: #ff6b2c;
+  --color-signal-amber-hover: #ff8048;
+  --color-signal-amber-ink: #0b0f17;
+
+  /* Light Mode — Anodized Aluminum */
+  --color-brand-primary: #3f6212;
+  --color-brand-secondary: #e05219;
+  --color-brand-violet: #4f5d75;
+  --color-brand-hover: #2d460c;
+  --color-brand-soft: rgba(184, 255, 44, 0.28);
+  --color-brand-soft-border: rgba(63, 98, 18, 0.28);
+  --color-brand-deep: #182130;
+  --color-brand-navy: #0b0f17;
+
+  --color-ground: #f1f2ee;
+  --color-surface: rgba(255, 255, 255, 0.92);
+  --color-surface-solid: #ffffff;
+  --color-surface-subtle: #e7e9e3;
+  --color-surface-elevated: #f8f9f7;
+  --color-surface-inset: #e4e6df;
+  --color-studio-bay: #e9ecf0;
+  --color-sidebar: #f6f7f4;
+  --color-utility-bar: #0b0f17;
+
+  --color-border: rgba(11, 15, 23, 0.11);
+  --color-border-strong: rgba(11, 15, 23, 0.24);
+  --color-hairline-grid: rgba(11, 15, 23, 0.05);
+  --color-specular: rgba(255, 255, 255, 0.9);
+  --color-spotlight: rgba(184, 255, 44, 0.14);
+
+  --color-text-primary: #0b0f17;
+  --color-text-secondary: #3e4756;
+  --color-text-muted: #647084;
+  --color-inverse-text: #f4f6fa;
+
+  /* Semantic Telemetry */
+  --color-success: #3f6212;
+  --color-success-bg: rgba(184, 255, 44, 0.34);
+  --color-warning: #c2410c;
+  --color-warning-bg: rgba(255, 107, 44, 0.15);
+  --color-danger: #be123c;
+  --color-danger-bg: rgba(225, 29, 72, 0.12);
+  --color-rating: #e05219;
+
+  /* Machined Architectural Geometry */
+  --container-max: 1440px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-pill: 9999px;
 
-  /* Layered Spatial Shadows */
-  --shadow-card:
-    inset 0 1px 0 var(--color-specular),
-    0 1px 2px rgba(11, 19, 36, 0.04),
-    0 10px 30px -12px rgba(37, 99, 235, 0.08);
-  --shadow-card-hover:
-    inset 0 1px 0 var(--color-specular),
-    0 8px 20px -6px rgba(11, 19, 36, 0.07),
-    0 20px 44px -14px rgba(37, 99, 235, 0.16);
-  --shadow-drawer: 0 24px 64px -16px rgba(11, 19, 36, 0.22);
+  /* Crisp Low-Elevation Hardware Shadows */
+  --shadow-card: 0 1px 0 rgba(11, 15, 23, 0.04);
+  --shadow-card-hover: 0 12px 28px -14px rgba(11, 15, 23, 0.18);
+  --shadow-drawer: 0 24px 64px -12px rgba(11, 15, 23, 0.3);
 
-  /* Kinetic Spring & Fluid Curves */
-  --duration-fast: 170ms;
-  --duration-normal: 280ms;
-  --duration-slow: 460ms;
-  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Restraint-Based GPU Motion (Zero Bounce) */
+  --duration-fast: 160ms;
+  --duration-normal: 260ms;
+  --duration-slow: 420ms;
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-theme='dark'] {
-  --color-brand-primary: #60a5fa;
-  --color-brand-secondary: #38bdf8;
-  --color-brand-violet: #818cf8;
-  --color-brand-hover: #93c5fd;
-  --color-brand-soft: rgba(96, 165, 250, 0.14);
-  --color-brand-soft-border: rgba(96, 165, 250, 0.28);
-  --color-brand-deep: #102447;
-  --color-brand-navy: #050a14;
+  /* Dark Mode — Deep Obsidian-Slate & Warm Brushed-Titanium */
+  --color-brand-primary: #b8ff2c;
+  --color-brand-secondary: #ff6b2c;
+  --color-brand-violet: #94a3b8;
+  --color-brand-hover: #c9ff59;
+  --color-brand-soft: rgba(184, 255, 44, 0.11);
+  --color-brand-soft-border: rgba(184, 255, 44, 0.36);
+  --color-brand-deep: #1a2333;
+  --color-brand-navy: #070a10;
 
-  --color-surface: rgba(15, 23, 42, 0.72);
-  --color-surface-solid: #0f172a;
-  --color-surface-subtle: #060b16;
-  --color-surface-elevated: rgba(17, 26, 46, 0.78);
-  --color-sidebar: rgba(13, 21, 38, 0.78);
-  --color-border: rgba(148, 163, 184, 0.15);
-  --color-border-strong: rgba(148, 163, 184, 0.28);
-  --color-specular: rgba(255, 255, 255, 0.08);
-  --color-spotlight: rgba(96, 165, 250, 0.14);
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #a1b2c9;
-  --color-text-muted: #6e819d;
-  --color-inverse-text: #06101f;
+  --color-ground: #0b0f17;
+  --color-surface: rgba(19, 26, 38, 0.9);
+  --color-surface-solid: #131a26;
+  --color-surface-subtle: #0f1520;
+  --color-surface-elevated: #131a26;
+  --color-surface-inset: #0d121b;
+  --color-studio-bay: #e8ecf1;
+  --color-sidebar: #0e141f;
+  --color-utility-bar: #070a10;
 
-  --color-success: #34d399;
-  --color-success-bg: rgba(16, 185, 129, 0.16);
-  --color-warning: #fbbf24;
-  --color-warning-bg: rgba(245, 158, 11, 0.16);
-  --color-danger: #fb7185;
-  --color-danger-bg: rgba(244, 63, 94, 0.16);
+  --color-border: rgba(244, 246, 250, 0.10);
+  --color-border-strong: rgba(244, 246, 250, 0.22);
+  --color-hairline-grid: rgba(244, 246, 250, 0.045);
+  --color-specular: rgba(244, 246, 250, 0.06);
+  --color-spotlight: rgba(184, 255, 44, 0.06);
 
-  --shadow-card:
-    inset 0 1px 0 var(--color-specular),
-    0 4px 24px -8px rgba(0, 0, 0, 0.55);
+  --color-text-primary: #f4f6fa;
+  --color-text-secondary: #a3aec2;
+  --color-text-muted: #6c7890;
+  --color-inverse-text: #0b0f17;
+
+  /* Semantic Telemetry */
+  --color-success: #b8ff2c;
+  --color-success-bg: rgba(184, 255, 44, 0.12);
+  --color-warning: #ff6b2c;
+  --color-warning-bg: rgba(255, 107, 44, 0.14);
+  --color-danger: #ff4d6d;
+  --color-danger-bg: rgba(255, 77, 109, 0.14);
+  --color-rating: #ff6b2c;
+
+  --shadow-card: inset 0 1px 0 rgba(244, 246, 250, 0.04);
   --shadow-card-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 16px 40px -10px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(96, 165, 250, 0.18);
-  --shadow-drawer: 0 28px 72px -12px rgba(0, 0, 0, 0.78);
+    inset 0 1px 0 rgba(184, 255, 44, 0.18),
+    0 18px 36px -18px rgba(0, 0, 0, 0.72);
+  --shadow-drawer: 0 28px 72px -12px rgba(0, 0, 0, 0.85);
 }
 
 @media (prefers-reduced-motion: reduce) {

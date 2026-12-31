@@ -9,6 +9,10 @@ const TONE_STYLES = {
     'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border-transparent',
   danger:
     'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-transparent',
+  amber:
+    'bg-[var(--color-signal-amber)] text-[var(--color-signal-amber-ink)] border-transparent',
+  lime:
+    'bg-[var(--color-signal-lime)] text-[var(--color-signal-lime-ink)] border-transparent',
 }
 
 const DOT_STYLES = {
@@ -17,13 +21,15 @@ const DOT_STYLES = {
   success: 'bg-[var(--color-success)]',
   warning: 'bg-[var(--color-warning)]',
   danger: 'bg-[var(--color-danger)]',
+  amber: 'bg-[#0b0f17]',
+  lime: 'bg-[#0b0f17]',
 }
 
 export function Badge({ tone = 'neutral', dot = false, className = '', children }) {
   return (
     <span
       className={[
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap transition-colors',
+        'font-mono-tech inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.03em] whitespace-nowrap uppercase transition-colors',
         TONE_STYLES[tone] || TONE_STYLES.neutral,
         className,
       ].join(' ')}

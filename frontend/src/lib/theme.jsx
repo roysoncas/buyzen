@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 const ThemeContext = createContext(null)
-const STORAGE_KEY = 'buyzen_admin_theme'
+const STORAGE_KEY = 'buyzen_theme_v2'
 
 function getInitialTheme() {
   try {
@@ -10,7 +10,7 @@ function getInitialTheme() {
   } catch {
     // Ignore storage errors
   }
-  return 'light'
+  return 'dark'
 }
 
 export function ThemeProvider({ children }) {
